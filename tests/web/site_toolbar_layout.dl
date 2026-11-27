@@ -1,0 +1,38 @@
+import ../../site/packages/dynlex-ide/studio/chrome.dl
+import ../../site/packages/dynlex-ide/studio/page.dl
+import ../../site/packages/dynlex-ui/testing/driver.dl
+
+document toolbar fixture:
+    code:
+        use UI palette (the website colors for false) in this window
+    IDE page
+
+to check execution row in {a pointer to UI view:view}:
+    set primary to the UI layout labeled "Toolbar Pause" in (view's layout)
+    set stop to the UI layout labeled "Toolbar Stop" in (view's layout)
+    require condition (stop's hit bounds' width > 0.0) reporting "Running code has no visible Stop control"
+    require condition ((the absolute value of (primary's hit bounds' y - stop's hit bounds' y)) < 2.0) reporting "Stop wrapped below the primary execution control"
+    require condition (stop's hit bounds' x > primary's hit bounds' x) reporting "Stop overlaps the primary execution control"
+
+set instance to an instance of toolbar fixture
+show page "/ide/index.html" in (the address of instance)
+set view to a UI view of (the address of instance) sized 1200 by 800 using font "regular" with the test UI driver
+set state to a new website state
+set state's view to the address of view
+set state's route to "/ide/index.html"
+set instance's state to (the address of state) as a pointer
+set state's language to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+set (state's programs + 2)'s phase to 2
+set (state's programs + 2)'s executing to true
+set state's studio debug's active to true
+present Studio chrome in (the address of state)
+paint UI view (the address of view)
+check execution row in (the address of view)
+set view's width to 390
+invalidate the address of instance
+paint UI view (the address of view)
+check execution row in (the address of view)
+free UI source workspace (state's language)
+close the address of view
+close the address of instance
+print line "Pause and Stop share a compact toolbar row on desktop and phones."

@@ -1,0 +1,8 @@
+# Inspection metadata uses the same file declarations as the source workspace.
+import source.dl
+
+set paths to a new JSON value of kind the JSON array kind
+for each path in (the website source editor paths):
+    add (a new JSON-RPC text for path) to the JSON array paths
+print line the compact JSON form of paths
+free paths

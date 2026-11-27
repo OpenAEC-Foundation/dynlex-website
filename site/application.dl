@@ -231,6 +231,7 @@ function open the DynLex website using {a pointer to UI driver:driver} with {a p
         store 1.0 into (state's shader weights) at 0
         set state's route to "/index.html"
         set view's close action to (the function named "close the website $") as a pointer
+        attach homepage shader navigation in state
         open website appearance in state
         open website source editors in state
         attach the Studio file browser in state

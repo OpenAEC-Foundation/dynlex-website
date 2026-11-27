@@ -36,28 +36,6 @@ to draw square {integer:index} in {UI frame:frame} across {UI bounds:bounds}:
 to paint the homepage squares {a pointer to UI canvas frame:painting}:
     draw ten squares in (painting's frame) across (painting's bounds)
 
-# Keep the text area readable while the right side retains the live shader's color.
-to paint the homepage shade {a pointer to UI canvas frame:painting}:
-    set bounds to painting's bounds
-    set edge to the minimum of (bounds' width) and (the maximum of 680.0 and (bounds' width / 2.0))
-    set opacity to 225 if (bounds' width < 1000.0), else 235
-    set corners to [
-        a UI point at (bounds' x) and (bounds' y),
-        a UI point at (bounds' x + edge) and (bounds' y),
-        a UI point at (bounds' x + edge) and (bounds' y + bounds' height),
-        a UI point at (bounds' x) and (bounds' y + bounds' height),
-        a UI point at (bounds' x + bounds' width) and (bounds' y),
-        a UI point at (bounds' x + bounds' width) and (bounds' y + bounds' height)
-    ]
-    set indices to [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2]
-    set opacities to [opacity, opacity, opacity, opacity, 0, 0]
-    set ink to the linear UI ink of (UI ink 9 11 18) on (painting's frame)
-    start triangles in (painting's frame)
-    loop index from 0 to (the length of indices):
-        set corner to the item at index in indices
-        add UI vertex (the item at corner in corners) in ink with alpha (the item at corner in opacities) to (painting's frame)
-    finish triangles in (painting's frame)
-
 to bind homepage graphics in {a pointer to UI instance:instance}:
     bind (the control labeled "Native performance graph" in instance) in instance to (the function named "paint the native homepage benchmark $") for event 1
     bind (the control labeled "Python performance graph" in instance) in instance to (the function named "paint the Python homepage benchmark $") for event 1

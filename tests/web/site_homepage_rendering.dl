@@ -8,7 +8,6 @@ document chart fixture:
     surface "Native performance graph" using chart fixture appearance
     surface "Python performance graph" using chart fixture appearance
     surface "Ten squares preview" using chart fixture appearance
-    surface "Hero shade" using chart fixture appearance
 
 set instance to an instance of chart fixture
 set driver to the value at (the test UI driver)
@@ -17,7 +16,6 @@ set state to a new website state
 set state's view to the address of view
 set instance's state to (the address of state) as a pointer
 bind homepage graphics in (the address of instance)
-bind (the control labeled "Hero shade" in (the address of instance)) in (the address of instance) to (the function named "paint the homepage shade $") for event 1
 paint UI view (the address of view)
 set surface to view's window as a pointer to test UI surface
 require condition (surface's drawn contains "108.595 ms") reporting "The renderer lost the C++ result"

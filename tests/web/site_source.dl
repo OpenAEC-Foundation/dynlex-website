@@ -31,14 +31,20 @@ for each label in (the website source editor labels):
 set files to a new JSON value of kind the JSON object kind
 for each path in (the website source editor paths):
     set JSON member (JSON text path is "import lib/std.dl\nprint line 42") in files
-set response to a JSON object containing [JSON number "status" is 200.0, JSON text "text" is (the compact JSON form of files)]
+set highlights to a new JSON value of kind the JSON object kind
+for each path in (the website source editor paths):
+    set JSON member (JSON child path is (a JSON object containing [JSON child "tokens" is (a JSON object containing [JSON child "data" is (a JSON array containing [a new JSON-RPC integer for 1, a new JSON-RPC integer for 0, a new JSON-RPC integer for 5, a new JSON-RPC integer for 0, a new JSON-RPC integer for 0])]), JSON child "types" is (a JSON array containing [a new JSON-RPC text for "function"]), JSON child "modifiers" is (a new JSON value of kind the JSON array kind)])) in highlights
+set snapshot to a JSON object containing [JSON child "files" is files, JSON child "highlights" is highlights]
+set response to a JSON object containing [JSON number "status" is 200.0, JSON text "text" is (the compact JSON form of snapshot)]
 receive website inspection source response in (the address of state)
 free response
-free files
+free snapshot
 require condition ((state's source loaded) and (state's source loading = false)) reporting "A loaded snapshot did not finish its loading state"
 for each label in (the website source editor labels):
     set {loaded editor} to the UI source editor labeled label in (state's language)
     require condition (loaded editor's document's available) reporting "Loaded inspection source is unavailable for analysis"
+    require condition (loaded editor's document's token revision = loaded editor's document's revision) reporting "An inspection tab has no initial semantic colors"
+    require condition (loaded editor's document's analyzed revision != loaded editor's document's revision) reporting "Cached colors incorrectly suppressed live analysis"
 set editor to the UI source editor labeled "Homepage declaration" in (state's language)
 require condition (editor's document's filename = "site/pages/home.dl") reporting "Source inspection used a made-up example filename"
 require condition (editor's document's project's files has JSON member named "site/home/rendering.dl") reporting "Definition inspection lost the rest of the project"

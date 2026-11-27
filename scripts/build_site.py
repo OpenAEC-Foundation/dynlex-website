@@ -107,11 +107,14 @@ def main():
         compile_jobs(root, sources, [
             {'entry': 'site/shaders/export.dl', 'kind': 'wasm', 'output': 'shader-catalog.wasm'},
             {'entry': 'site/pages/export.dl', 'kind': 'wasm', 'output': 'page-catalog.wasm'},
+            {'entry': 'site/home/export.dl', 'kind': 'wasm', 'output': 'source-catalog.wasm'},
             {'entry': 'site/shaders/link.dl', 'kind': 'wasm', 'output': 'shader-linker.wasm'},
             {'entry': 'site/games/farm/export_renderer.dl', 'kind': 'wasm', 'output': 'farm-linker.wasm'}
         ], stage)
         scenes = run_json(root, stage / 'shader-catalog.wasm')
         pages = run_json(root, stage / 'page-catalog.wasm')
+        inspection_paths = run_json(root, stage / 'source-catalog.wasm')
+        (stage / 'source-catalog.wasm').unlink()
         (stage / 'shader-catalog.wasm').unlink()
         (stage / 'page-catalog.wasm').unlink()
         jobs = [{'entry': project['entry'], 'kind': 'wasm', 'output': 'application.wasm'}]
@@ -177,7 +180,15 @@ def main():
         editor.extract(stage / 'packages/dynlex-ide')
         dependencies.update({p.relative_to(root).as_posix(): p.read_text() for p in (site / 'language').glob('*.dl')})
         (stage / 'sdk-sources.json').write_text(json.dumps(dependencies) + '\n')
-        (stage / 'assets/website-sources.json').write_text(json.dumps(sources) + '\n')
+        source_snapshot = stage / 'inspection-sources.json'
+        source_snapshot.write_text(json.dumps(sources) + '\n')
+        source_catalog = stage / 'source-catalog.json'
+        source_catalog.write_text(json.dumps(inspection_paths) + '\n')
+        subprocess.run(['node', str(root / 'scripts/source_tokens.mjs'), str(source_snapshot),
+                        str(stage / 'assets/website-project.json'),
+                        str(compiler_root / 'src/web/ide/public/compiler'), str(source_catalog)], check=True)
+        source_snapshot.unlink()
+        source_catalog.unlink()
         libraries = {path.relative_to(compiler_root).as_posix(): path.read_text()
                      for path in (compiler_root / 'lib').rglob('*.dl')}
         (stage / 'assets/studio-library.json').write_text(json.dumps(libraries | dependencies) + '\n')

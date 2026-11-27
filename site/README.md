@@ -31,9 +31,12 @@ Recorded benchmark data lives in `home/benchmarks.dl`; `home/rendering.dl`
 paints the graphs and the same ten-square pattern displayed in the comparison.
 The evidence links document optimization settings and hardware. Challenges use
 `/challenges/index.html`, including their animation/input route checks.
-`/source/index.html` loads the exact build source from `assets/website-sources.json`
-into independent editable projects, with shared definition inspection and file
-saving. It leaves the live site unchanged until an edited file is built and deployed.
+The full-width shader has edge arrows and an Edit command for its current source.
+Homepage examples open their edited code in Studio for execution.
+`/source/index.html` loads the exact build source from `assets/website-project.json`,
+with compiler-generated colors ready for every tab. Its independent editable
+projects share definition inspection and file saving. It leaves the live site
+unchanged until an edited file is built and deployed.
 
 Page declarations live in `pages/`, with shared appearances in `appearance.dl`.
 `interface.dl` composes the pages. Controllers in `programs/`, `editor/`,
@@ -67,8 +70,10 @@ returning from another page retain edits and do not repeat autorun. A new entry
 stops the previous program. Invalid links report a generic error and log details.
 
 The Studio has separate Program and Shader tabs with retained source and undo
-history. Shader edits compile to both WGSL and GLSL, then use the same DynLex
-linker and renderer as the homepage. A failed edit keeps the last successful
+history. Its toolbar changes Run to Pause during execution and back to Run when
+paused. Stop appears while a session is active; stepping controls appear when
+debugging is paused. Shader edits compile to both WGSL and GLSL, then use the same
+DynLex linker and renderer as the homepage. A failed edit keeps the last successful
 preview. Stop, pause/resume and reset control its clock; offscreen previews and
 reduced-motion pages do not advance it. Unchanged frames reuse their texture.
 Shader descriptions use the shared UI pass graph: named assets and output,
@@ -157,12 +162,3 @@ The background interaction test requires Chrome and Xvfb:
 ```bash
 env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET DYNLEX_BACKGROUND_BROWSER=1 XDG_SESSION_TYPE=x11 xvfb-run -a -s '-screen 0 1400x1000x24' node tests/web/site_river_browser.mjs build/site webgpu
 ```
-
-Migration is in progress. DynLex source defines the homepage, documentation,
-downloads, missing page, Studio, River and Farm. Shared source tools provide
-editing, language features, execution annotations and themes. Farm's retained
-person labels, routes and rain, and River's character inspection page are also
-implemented in source. Their final packaged browser verification is pending.
-The HTML/Monaco implementation has been retired. Model oracles, generic runtime
-adapters and their portable replacement checks remain in the repository.
-The deployed website has not been replaced by this worktree.

@@ -16,6 +16,8 @@ require condition (homepage node (home page's content) contains "Native performa
 require condition (homepage node (home page's content) contains "Python performance graph") reporting "The Python comparison has no graph"
 require condition (homepage node (home page's content) contains "Ten squares preview") reporting "The drawing comparison has no rendered result"
 require condition ((the string form of (challenges page's path)) = "/challenges/index.html") reporting "Challenges have no independent route"
+for each removed in ["The DynLex promise", "Run square field ▶", "Stop square field ■", "Run vocabulary ▶", "Stop vocabulary ■", "Run studio sketch ▶", "Stop studio sketch ■", "LESS SYNTAX. MORE INTENT."]:
+    require condition ((homepage node (home page's content) contains removed) = false) reporting "The homepage retained a removed heading or execution control"
 set native to the native homepage benchmarks
 set python to the Python homepage benchmarks
 require condition ((the item at 0 in native)'s milliseconds = 108.595) reporting "The C++ chart changed the recorded median"

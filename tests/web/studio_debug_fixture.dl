@@ -11,7 +11,6 @@ document Studio debug fixture:
         tab group "IDE modes" using no UI appearance:
             tab "Program":
                 source pane "IDE source" containing "" using no UI appearance
-        paragraph "Compilation measurement" containing "" using no UI appearance
         paragraph "IDE output" containing "" using no UI appearance
         paragraph "IDE status" containing "" using no UI appearance
         button "Debug program"
@@ -37,12 +36,16 @@ document Studio debug fixture:
             region "Idle toolbar" using no UI appearance:
                 button "Toolbar Run"
                 button "Toolbar Debug"
-                button "Toolbar Stop"
                 button "Toolbar Save"
             region "Session toolbar" using no UI appearance:
-                button "Toolbar Continue"
-                button "Toolbar Pause"
-                button "Toolbar Stop debugging"
+                view group "Studio execution command" using no UI appearance:
+                    button "Toolbar Preparing"
+                    button "Toolbar Pause"
+                    button "Toolbar Continue"
+                    button "Toolbar Rebuild"
+                view group "Studio stepping commands" using no UI appearance:
+                    paragraph "Stepping" using no UI appearance
+                button "Toolbar Stop"
                 button "Toolbar Step over"
                 button "Toolbar Step into"
                 button "Toolbar Step out"

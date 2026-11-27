@@ -16,6 +16,7 @@ set view's visible to true
 set state to a new website state
 set state's services to the browser UI service provider
 set state's view to the address of view
+set state's route to "/ide/index.html"
 set state's shader editor's description to the custom website shader
 set instance's state to (the address of state) as a pointer
 prepare website fixture editors in (the address of state)
@@ -64,6 +65,11 @@ set view's visible to true
 set view's seconds to 60.0
 advance website shader rendering visible true in (the address of view)
 require condition ((rendering's active) and (rendering's seconds = 1.25)) reporting "Returning to the tab counted hidden time or required focus"
+toggle the website shader preview in (the address of state)
+require condition ((rendering's paused) and ((state's programs + 2)'s phase = 3)) reporting "A paused shader lost its active execution session"
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio execution command" in (the address of instance)) = 2) reporting "A paused shader did not expose Run for resuming"
+toggle the website shader preview in (the address of state)
 stop website program 2 in (the address of state)
 require condition (rendering's paused) reporting "Stop did not pause the preview"
 toggle the website shader preview in (the address of state)
@@ -75,7 +81,11 @@ ignore the rendered website shader rendering sized 320 by 180 in (the address of
 set rendering's seconds to 0.5
 ignore the rendered website shader rendering sized 320 by 180 in (the address of view)
 ignore the rendered website shader rendering sized 321 by 180 in (the address of view)
-run website program 2 in (the address of state)
+set draft to (the website source text in (the address of state)) + "\n# Edited preview\n"
+load website source "Shader source" from draft in (the address of state)
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio execution command" in (the address of instance)) = 3) reporting "An edited shader cannot be rebuilt from the toolbar"
+ignore follow Studio action (the string form of "action:build-ide") in (the address of state)
 toggle the website shader preview in (the address of state)
 require condition ((the item at 2 in (state's programs))'s phase = 1) reporting "Preview playback interrupted an in-flight compilation"
 set response to a JSON object containing [JSON number "status" is 1, JSON number "milliseconds" is 1, JSON child "diagnostics" is (a new JSON-RPC array)]
@@ -83,6 +93,9 @@ receive website compilation response for 2 in (the address of state)
 free response
 require condition (rendering's resource = (42 as a pointer)) reporting "A failed edit discarded the last successful preview"
 require condition ((the UI value for (the control labeled "IDE output" in (the address of instance)) in (the address of instance))'s text = "Retained program output") reporting "Shader editing discarded the program tab's output"
+toggle the website shader preview in (the address of state)
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio execution command" in (the address of instance)) = 3) reporting "Resuming an old preview hid the failed edit's Build control"
 run website program 2 in (the address of state)
 set stage to a JSON object containing [JSON text "webgpu" is "new code", JSON text "webgl" is "new code", JSON child "resources" is (a new JSON-RPC array), JSON child "glslBindings" is (a new JSON-RPC array), JSON child "glslUniforms" is (a new JSON-RPC array), JSON child "vertexInputs" is (a new JSON-RPC array), JSON child "uniforms" is (a new JSON-RPC array)]
 set response to a JSON object containing [JSON number "status" is 0, JSON number "milliseconds" is 1, JSON child "stages" is (a JSON object containing [JSON child "fragment" is stage])]

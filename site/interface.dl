@@ -23,7 +23,7 @@ document dynlex website using page appearance:
                     link "Speed" to "/index.html#performance" using navigation link appearance
                     link "Challenges" to "/challenges/index.html" using navigation link appearance
                     link "Language" to "/index.html#language" using navigation link appearance
-                    link "Studio" to "/ide/index.html" using navigation link appearance
+                    (link "Studio navigation" to "/ide/index.html" using navigation link appearance) with initial text "Studio"
                     link "Libraries" to "/libraries/index.html" using navigation link appearance
                     link "Docs" to "/wiki/index.html" using navigation link appearance
                     link "Download" to "/download.html" using navigation link appearance

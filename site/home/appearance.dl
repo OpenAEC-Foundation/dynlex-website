@@ -20,11 +20,6 @@ appearance homepage light appearance:
     background is UI ink 244 246 250
     text is UI ink 25 34 51
 
-appearance homepage eyebrow appearance:
-    use signal appearance
-    font size is 14
-    text is UI ink 245 183 60
-
 appearance homepage dark body appearance:
     use body appearance
     text is UI ink 181 193 214
@@ -83,21 +78,8 @@ appearance homepage link appearance:
 
 appearance homepage hero body appearance:
     use body appearance
-    text is UI ink 232 237 248
-
-appearance homepage proof appearance:
-    use content appearance
-    background is UI ink 23 31 47
-    text is UI ink 240 243 250
-    columns are 3
-    stack below 600
-    padding is 20
-    gap is 24
-
-appearance homepage proof text appearance:
-    font is bold
-    font size is 17
     text is centered
+    text is UI ink 232 237 248
 
 appearance homepage source appearance:
     use code appearance
@@ -113,10 +95,9 @@ appearance vocabulary tabs appearance:
     corner radius is 6
 
 appearance homepage hero actions appearance:
-    columns are 3
-    gap is 16
-    when viewport is below 1000:
-        gap is 4
+    maximum width is 210
+    when viewport is below 700:
+        maximum width is 180
 
 appearance homepage hero CTA appearance:
     use primary link appearance
@@ -129,3 +110,12 @@ appearance homepage source tabs appearance:
     text is UI ink 146 64 14
     when viewport is below 700:
         gap is 8
+
+appearance homepage shader command appearance:
+    font size is 16
+    padding is 12
+    minimum width is 44
+    minimum height is 44
+    corner radius is 22
+    text is UI ink 255 255 255
+    background is UI ink 15 20 32

@@ -2,7 +2,6 @@ import ../home/appearance.dl
 
 website page source page at "/source/index.html" titled "Inspect the DynLex website" described "Inspect and edit the actual DynLex source behind this website, its graphs, drawing patterns, and challenges.":
     region "Site source workspace" using homepage light appearance:
-        paragraph "BUILT IN THE LANGUAGE IT INTRODUCES" using signal appearance
         paragraph "Open the hood." using title appearance
         paragraph "These are the actual files used to build this version of the website. Edit them here. Hover to inspect patterns, use F12 to follow definitions, and save your edited file." using body appearance
         paragraph "Source inspection status" containing "Loading website source…" using signal appearance

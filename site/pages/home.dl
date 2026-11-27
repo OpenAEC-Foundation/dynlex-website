@@ -5,40 +5,24 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
         surface "Live shader" using shader appearance
         region "Shader introduction" using hero copy appearance:
             region "Opening space" using hero space appearance:
-            paragraph "A LANGUAGE BUILT AROUND YOU" using hero signal appearance
             paragraph "Human words.\nMachine speed." using hero title appearance
-            paragraph "C++-level performance. Easier than Python.\nWrite in the language of your ideas. Compile to native code, the web, and the GPU." using homepage hero body appearance
+            paragraph "C++-level performance. Easier than Python." using homepage hero body appearance
             region "Shader actions" using homepage hero actions appearance:
                 link "Try DynLex" to "/ide/index.html" using homepage hero CTA appearance
-                link "Next shader" to "action:next-shader" using navigation link appearance
-                link "Edit shader" to "/ide/index.html?mode=shader&scene=event-horizon" using navigation link appearance
-            paragraph "Compilation measurement" containing "This background is a live DynLex shader. Open it and change it." using hero signal appearance
-
-    region "The DynLex promise" using homepage proof appearance:
-        paragraph "C++-level performance" using homepage proof text appearance
-        paragraph "Easier than Python" using homepage proof text appearance
-        paragraph "Your words become code" using homepage proof text appearance
 
     region "playground" using homepage light appearance:
-        paragraph "LESS SYNTAX. MORE INTENT." using signal appearance
         paragraph "Easier than Python.\nRead it for yourself." using title appearance
-        paragraph "Define what a phrase means. Then write what you want to happen. Change the DynLex example below and run it right here." using body appearance
+        paragraph "Define what a phrase means. Then write what you want to happen. Try your own version in Studio." using body appearance
         region "Readability comparison" using columns appearance:
             region "Python square example" using card appearance:
-                paragraph "PYTHON" using signal appearance
+                paragraph "Python" using signal appearance
                 paragraph "def square(value):\n    return value * value\n\nprint(square(8))" using homepage code text appearance
-                paragraph "A function, parentheses, and a return statement." using homepage light note appearance
             region "Square field source" using card appearance:
-                paragraph "DYNLEX / EDIT AND RUN" using signal appearance
+                paragraph "DynLex" using signal appearance
                 source pane "Square field" containing "import lib/std.dl\n\nsquare value means: value * value\n\nprint line square 8" using homepage code appearance
-                region "Square field actions" using columns appearance:
-                    link "Run square field ▶" to "action:run-square" using primary link appearance
-                    link "Stop square field ■" to "action:stop-square" using link appearance
-                paragraph "Square field output" containing "Run the sketch to see its output." using output appearance
-                paragraph "Square field status" containing "Ready." using signal appearance
+                link "Try this in Studio" to "action:open-square" using link appearance
 
     region "performance" using homepage dark appearance:
-        paragraph "READABLE DOES NOT MEAN SLOW" using homepage eyebrow appearance
         paragraph "Human on the outside.\nNative underneath." using title appearance
         paragraph "DynLex compiles through LLVM to machine code. The words are for you. The optimizer handles the rest." using homepage dark body appearance
         region "Performance evidence" using columns appearance:
@@ -60,15 +44,14 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 link "Source, results, and compiler settings" to "https://github.com/OpenAEC-Foundation/dynlex/blob/master/tests/benchmarks/01_sum_100m.md" using homepage link appearance
 
     region "comparison" using homepage light appearance:
-        paragraph "FROM GRAPHICS API TO HUMAN INTENT" using signal appearance
         paragraph "Draw the idea.\nSkip the ceremony." using title appearance
         paragraph "What if graphics code read like the thing it draws? The same ten squares, expressed two ways." using body appearance
         region "OpenGL and DynLex comparison" using columns appearance:
             region "OpenGL drawing" using card appearance:
-                paragraph "OPENGL / IMMEDIATE MODE" using signal appearance
+                paragraph "OpenGL" using signal appearance
                 paragraph "glBegin(GL_QUADS);\nfor (int i = 0; i < 10; ++i) {\n    float x = i * step;\n    glVertex2f(x, y);\n    glVertex2f(x + size, y);\n    glVertex2f(x + size, y + size);\n    glVertex2f(x, y + size);\n}\nglEnd();" using homepage code text appearance
             region "DynLex drawing" using card appearance:
-                paragraph "DYNLEX / YOUR DRAWING VOCABULARY" using signal appearance
+                paragraph "DynLex" using signal appearance
                 paragraph "to draw ten squares in frame across bounds:\n    loop index from 0 to 10:\n        draw square index in frame across bounds" using homepage code text appearance
                 paragraph "The square phrase is defined in DynLex. Inspect the implementation and shape it around your project." using homepage light note appearance
                 link "Inspect the drawing source" to "/source/index.html#drawing" using link appearance
@@ -81,7 +64,6 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 link "Remix a live GPU shader" to "/ide/index.html?mode=shader&scene=event-horizon" using primary link appearance
 
     region "language" using homepage dark appearance:
-        paragraph "MAKE THE LANGUAGE YOURS" using homepage eyebrow appearance
         paragraph "The vocabulary\nis in the program." using heading appearance
         paragraph "Your project already has a language. Make it executable. Define a phrase once, then use it everywhere with static type inference." using homepage dark body appearance
         region "Vocabulary lab" using homepage panel appearance:
@@ -92,25 +74,11 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                     source pane "Vocabulary call" containing "import lib/std.dl\n\nto show line message: print line message\n\nshow line \"The sketch is alive.\"" using code appearance
                 tab "Remix":
                     source pane "Vocabulary remix" containing "import lib/std.dl\n\nto show line message: print line message\n\nto announce line message: show line message\n\nannounce line \"The sketch is alive.\"" using code appearance
-            link "Run vocabulary ▶" to "action:run-vocabulary" using primary link appearance
-            link "Stop vocabulary ■" to "action:stop-vocabulary" using homepage link appearance
-            paragraph "Vocabulary output" containing "Run the vocabulary example to see its output." using output appearance
-            paragraph "Vocabulary status" containing "Ready." using signal appearance
+            link "Try these phrases in Studio" to "action:open-vocabulary" using homepage link appearance
 
     region "studio" using homepage light appearance:
-        paragraph "DYNLEX STUDIO" using signal appearance
         paragraph "A workspace for\nworking ideas." using heading appearance
         paragraph "A browser editor, a native compiler, and vocabulary you can shape around the project." using body appearance
-        region "Studio sketch" using columns appearance:
-            region "Studio sketch source" using card appearance:
-                paragraph "main.dl" using signal appearance
-                source pane "Studio source" containing "import lib/std.dl\n\ndouble value means: value * 2\n\nprint line double 21" using code appearance
-                link "Run studio sketch ▶" to "action:run-studio" using primary link appearance
-                link "Stop studio sketch ■" to "action:stop-studio" using homepage link appearance
-            region "Studio sketch result" using card appearance:
-                paragraph "OUTPUT / LIVE" using signal appearance
-                paragraph "Studio output" containing "Run the sketch to see its output." using output appearance
-                paragraph "Studio status" containing "Ready." using signal appearance
         region "Studio tools" using cards appearance:
             region "Editor" using card appearance:
                 paragraph "Write and run" using heading appearance
@@ -126,7 +94,6 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 link "Download DynLex" to "/download.html" using link appearance
 
     region "built-with-dynlex" using homepage dark appearance:
-        paragraph "THE WEBSITE IS THE DEMO" using homepage eyebrow appearance
         paragraph "Even this page\nis DynLex." using title appearance
         paragraph "The layout, graphs, drawing patterns, shaders, and interactions are DynLex source. Open the real files, inspect definitions, edit the code, and save your changes." using homepage dark body appearance
         region "Explore the site" using columns appearance:

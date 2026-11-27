@@ -210,24 +210,23 @@ appearance shader appearance:
 
 appearance hero copy appearance:
     use content appearance
+    padding is 80
     gap is 28
     when viewport is below 1000:
-        padding is 16
-        gap is 10
+        padding is 60
+        gap is 18
+    when viewport is below 700:
+        padding is 32
 
 appearance hero title appearance:
     use title appearance
+    text is centered
     font size is 80
     text is UI ink 250 250 249
     when viewport is below 1000:
         font size is 36
     when viewport is below 700:
         font size is 32
-
-appearance hero signal appearance:
-    use signal appearance
-    font size is 14
-    text is UI ink 245 198 91
 
 appearance hero space appearance:
     height is 48

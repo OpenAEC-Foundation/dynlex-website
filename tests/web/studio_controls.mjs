@@ -5,6 +5,7 @@ export async function studioMenu(controls,menu,item) {
 }
 
 export async function studioToolbar({controls,evaluate},caption) {
+  await controls.revealText('Program',200,false);
   const point=await evaluate(`(() => {
     const boundary=window.colorProbe.find(item=>item.text.trim()==='Program').y;
     return window.colorProbe.filter(item=>item.text.trim()===${JSON.stringify(caption)} && item.y<boundary).at(-1);

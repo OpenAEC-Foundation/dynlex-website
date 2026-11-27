@@ -1,4 +1,7 @@
 import ../../site/programs/commands.dl
+import ../../site/interface.dl
+import ../../site/packages/dynlex-ide/studio/chrome.dl
+import ../../site/packages/dynlex-ide/studio/debug_model.dl
 import site_fixture.dl
 
 set invocations to 0
@@ -12,32 +15,33 @@ function record website command {a pointer to UI instance:instance}:
         increment invocations
         set destination to instance's event target's destination
 
-set instance to an instance of website fixture
+set instance to an instance of dynlex website
 set view to a new UI view
 set view's instance to the address of instance
 set view's active to true
 set state to a new website state
 set state's view to the address of view
+set state's route to "/ide/index.html"
 set instance's state to (the address of state) as a pointer
 prepare website fixture editors in (the address of state)
-show page "/index.html" in (the address of instance)
+show page "/ide/index.html" in (the address of instance)
 bind website program commands in (the address of state)
 for each description in (the website program descriptions):
     set target to the control labeled (description's run control) in (the address of instance)
     bind target in (the address of instance) to (the function named "record website command $") for event 0
 
-set source to the UI layout for element (the control labeled "Studio source" in (the address of instance)) in (view's layout)
+set source to the UI layout for element (the control labeled "IDE source" in (the address of instance)) in (view's layout)
 activate UI layout source in (the address of view)
 set view's input kind to 3
 set view's key press to 257
 set view's modifiers to 2
 require condition (process UI key bindings in (the address of view)) reporting "Studio did not bind Control+Enter through shared key dispatch."
-require condition ((invocations = 1) and (destination = "action:run-studio")) reporting "Studio activated a different program."
+require condition ((invocations = 1) and (destination = "action:run-ide")) reporting "Studio activated a different program."
 set view's key press to 257
 set view's modifiers to 8
 require condition (process UI key bindings in (the address of view)) reporting "Studio did not bind Command+Enter."
 require condition (invocations = 2) reporting "The shared command did not activate its Run control."
-set target to the control labeled "Run studio sketch ▶" in (the address of instance)
+set target to the control labeled "Run program" in (the address of instance)
 set UI control target enabled false in (the address of instance)
 set view's key press to 257
 require condition (process UI key bindings in (the address of view)) reporting "A disabled Run command leaked its shortcut."
@@ -46,6 +50,7 @@ set view's key press to 257
 set view's modifiers to 3
 require condition ((process UI key bindings in (the address of view)) = false) reporting "An unbound modifier combination ran a program."
 show page "/ide/index.html" in (the address of instance)
+set UI control target enabled true in (the address of instance)
 set the value of "IDE modes" in (the address of instance) to 1
 set source to the UI layout for element (the control labeled "Shader source" in (the address of instance)) in (view's layout)
 activate UI layout source in (the address of view)
@@ -53,6 +58,25 @@ set view's key press to 257
 set view's modifiers to 2
 require condition (process UI key bindings in (the address of view)) reporting "An editor in a tab did not receive the shared Run command."
 require condition ((invocations = 3) and (destination = "action:run-ide")) reporting "The shader editor used another pane's program."
+set the value of "IDE modes" in (the address of instance) to 0
+set source to the UI layout for element (the control labeled "IDE source" in (the address of instance)) in (view's layout)
+activate UI layout source in (the address of view)
+set state's studio debug's active to true
+set state's studio debug's paused to true
+set (state's programs + 2)'s phase to 2
+set (state's programs + 2)'s executing to true
+display Studio debug controls in (the address of state)
+initialize Studio chrome in (the address of state)
+for each label in ["Step over", "Save source"]:
+    bind (the control labeled label in (the address of instance)) in (the address of instance) to (the function named "record website command $") for event 0
+set view's key press to 299
+set view's modifiers to 0
+require condition (process UI key bindings in (the address of view)) reporting "The website navigation intercepted the Studio stepping scope."
+require condition ((invocations = 4) and (destination = "action:debug-over")) reporting "F10 did not activate Step over from the editor."
+set view's key press to 83
+set view's modifiers to 2
+require condition (process UI key bindings in (the address of view)) reporting "Studio did not bind Control+S inside the full website."
+require condition ((invocations = 5) and (destination = "action:save-source")) reporting "Control+S did not activate Save source."
 release website fixture editors in (the address of state)
 close the address of instance
 print line "Website Run shortcuts use shared scoped commands, the matching control and its enabled policy."

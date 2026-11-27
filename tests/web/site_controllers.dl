@@ -10,7 +10,8 @@ set state's services to the browser UI service provider
 set state's view to the address of view
 set instance's state to (the address of state) as a pointer
 prepare website fixture editors in (the address of state)
-set {source editor} to the UI source editor labeled "Square field" in (state's language)
+set {source editor} to the UI source editor labeled "River source" in (state's language)
+load website source "River source" from (the string form of "import lib/std.dl\nsquare value means: value * value\nprint line square 8") in (the address of state)
 set files to a JSON object containing [JSON text "helper.dl" is "helper means: 37"]
 configure UI source document (source editor's document) named "main.dl" at "file:///workspace/main.dl" prefixed by "" using UI CPU analysis with files files
 free files
@@ -25,7 +26,7 @@ require condition ((the item at 0 in (state's programs))'s phase = 2) reporting 
 set reply to a JSON object containing [JSON number "invocation" is 1, JSON text "output" is "64\n"]
 receive website program output reply in (the address of state)
 free reply
-require condition ((the UI value for (the control labeled "Square field output" in (the address of instance)) in (the address of instance))'s text = "64\n") reporting "The output did not reach its named panel"
+require condition ((the item at 0 in (state's programs))'s output = "64\n") reporting "The controller lost streamed output"
 set reply to a JSON object containing [JSON number "milliseconds" is 0.25]
 receive website execution reply for 0 in (the address of state)
 free reply

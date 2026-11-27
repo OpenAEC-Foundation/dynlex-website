@@ -1,0 +1,23 @@
+import appearance.dl
+import ../state.dl
+import ../packages/dynlex-ui/ui/floating_controls.dl
+import ../packages/dynlex-ui/ui/document_commands.dl
+
+function attach homepage shader navigation in {a pointer to website state:state}:
+    globals:
+        homepage shader command appearance
+    execute:
+        set view to state's view
+        set instance to view's instance
+        set controls to UI floating controls attached to (the control labeled "Live shader" in instance) in view
+        set state's previous shader control to a UI floating control from (icon link "Previous shader" titled "Previous shader" with icon "back" to "action:previous-shader" using homepage shader command appearance) named "Previous shader" in controls
+        set state's next shader control to a UI floating control from (icon link "Next shader" titled "Next shader" with icon "chevron" to "action:next-shader" using homepage shader command appearance) named "Next shader" in controls
+        set state's edit shader control to a UI floating control from (command link "Edit shader" titled "Edit" with icon "rename" to "/ide/index.html?mode=shader&scene=event-horizon" using homepage shader command appearance) named "Edit shader" in controls
+        for each control in [state's previous shader control, state's next shader control, state's edit shader control]:
+            bind (the address of (control's node)) in instance to (the function named "follow website link $") for event 0
+
+to place homepage shader controls within {UI bounds:bounds} in {a pointer to website state:state}:
+    set middle to bounds' y + bounds' height / 2.0 + 22.0
+    place UI floating control (state's previous shader control) at (a UI point at (bounds' x + 34.0) and middle) within bounds
+    place UI floating control (state's next shader control) at (a UI point at (bounds' x + bounds' width - 34.0) and middle) within bounds
+    place UI floating control (state's edit shader control) at (a UI point at (bounds' x + bounds' width - 62.0) and (the minimum of (bounds' y + bounds' height - 16.0) and (((state's view's height) as a floating-point number) - 16.0))) within bounds

@@ -1,0 +1,51 @@
+import ../../site/packages/dynlex-ide/studio/actions.dl
+import studio_debug_fixture.dl
+
+to get execution fixture JSON {C string:text}:
+    parse text as JSON and set parsed to it
+    require condition (parsed succeeded) reporting "Execution test JSON is invalid"
+    return parsed's value
+
+set instance to an instance of Studio debug fixture
+set view to a UI view of (the address of instance) sized 1200 by 800 using font "regular" with the test UI driver
+set state to a new website state
+set state's route to "/ide/index.html"
+set state's services to the browser UI service provider
+set state's view to the address of view
+set instance's state to (the address of state) as a pointer
+prepare the Studio debugger fixture in (the address of state)
+initialize Studio debugging in (the address of state)
+load website source "IDE source" from (the string form of "import lib/std.dl\nset counter to 0\n") in (the address of state)
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio run toolbar" in (the address of instance)) = 0) reporting "Idle execution exposes session controls"
+ignore follow Studio action (the string form of "action:run-ide") in (the address of state)
+require condition ((state's studio debug's active) and (state's studio debug's resume at entry)) reporting "Normal Run cannot be interrupted"
+set compiled to execution fixture JSON "{\"status\":0,\"artifact\":42,\"milliseconds\":1}"
+receive website compilation compiled for 2 in (the address of state)
+free compiled
+set (state's programs + 2)'s executing to true
+set entry to execution fixture JSON "{\"type\":\"program-paused\",\"invocation\":1,\"pause\":1}"
+receive Studio debug notification entry in (the address of state)
+free entry
+require condition ((state's studio debug's paused = false) and (state's studio debug's resume at entry = false)) reporting "Normal Run stopped at its instrumentation entry"
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio execution command" in (the address of instance)) = 1) reporting "Run did not become Pause during execution"
+ignore follow Studio action (the string form of "action:studio-pause") in (the address of state)
+set paused to execution fixture JSON "{\"type\":\"program-paused\",\"reason\":\"step\",\"invocation\":1,\"pause\":2,\"frames\":[{\"name\":\"main\",\"uri\":\"file:///workspace/main.dl\",\"range\":{\"start\":{\"line\":1,\"character\":0},\"end\":{\"line\":1,\"character\":16}},\"variables\":[]}]}"
+receive Studio debug notification paused in (the address of state)
+free paused
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio execution command" in (the address of instance)) = 2) reporting "Pause did not become Run for resuming"
+ignore follow Studio action (the string form of "action:studio-continue") in (the address of state)
+stop website program 2 in (the address of state)
+present Studio chrome in (the address of state)
+require condition ((the value of "Studio run toolbar" in (the address of instance)) = 0) reporting "Stop did not hide the active execution controls"
+set pending to state's requests
+loop while pending != (0 as a pointer to website request):
+    set next to pending's next
+    deallocate pending
+    set pending to next
+close Studio debugging in (the address of state)
+release the Studio debugger fixture in (the address of state)
+close the address of instance
+print line "Run continues from entry, becomes Pause, resumes and hides Stop when idle."

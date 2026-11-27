@@ -13,7 +13,7 @@ to load website inspection source in {a pointer to website state:state}:
                 set editor's document's available to false
         set the "Save edited file" control in (state's view's instance) enabled (state's source loaded)
         set the text of "Source inspection status" in (state's view's instance) to "Loading website source…"
-        request "fetch" containing (a JSON object containing [JSON text "url" is "assets/website-sources.json"]) for purpose 29 indexed 0 in state
+        request "fetch" containing (a JSON object containing [JSON text "url" is "assets/website-project.json"]) for purpose 29 indexed 0 in state
 
 to fail website inspection source reporting {string:detail} in {a pointer to website state:state}:
     set state's source loading to false
@@ -22,13 +22,15 @@ to fail website inspection source reporting {string:detail} in {a pointer to web
 
 to receive website inspection source {a pointer to JSON value:response} in {a pointer to website state:state}:
     if (the JSON number named "status" in response) != 200.0:
-        fail website inspection source reporting ("assets/website-sources.json returned HTTP " + (the string form of (the JSON number named "status" in response))) in state
+        fail website inspection source reporting ("assets/website-project.json returned HTTP " + (the string form of (the JSON number named "status" in response))) in state
         return nothing
     parse (the JSON text named "text" in response) as JSON and set parsed to it
     if (parsed succeeded) = false:
-        fail website inspection source reporting (the string form of "assets/website-sources.json contains invalid JSON") in state
+        fail website inspection source reporting (the string form of "assets/website-project.json contains invalid JSON") in state
         return nothing
-    set files to parsed's value
+    set snapshot to parsed's value
+    set files to the JSON member named "files" in snapshot
+    set highlights to the JSON member named "highlights" in snapshot
     set labels to the website source editor labels
     set paths to the website source editor paths
     loop index from 0 to (the length of labels):
@@ -43,7 +45,9 @@ to receive website inspection source {a pointer to JSON value:response} in {a po
         free imports
         set document's available to true
         load website source label from (the JSON text named path in files) in state
-    free files
+        set highlight to the JSON member named path in highlights
+        store UI semantic tokens (the JSON member named "tokens" in highlight) using (the JSON member named "types" in highlight) and modifiers (the JSON member named "modifiers" in highlight) in document
+    free snapshot
     set state's source loading to false
     set state's source loaded to true
     set the "Save edited file" control in (state's view's instance) enabled true

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 
 export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
+  const arrows=()=>evaluate('window.iconProbe.filter(item=>item.x<60 || item.x>innerWidth-60)');
   const captions = () => evaluate(`Object.fromEntries(window.colorProbe.map(
     ({text, x, y, width, height}) => [text, {x,y,width,height}]))`);
   const resize = async (width, height, deviceScaleFactor, mobile) => {
@@ -20,15 +21,15 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
       assert(phone['Human words.'] && phone['Machine speed.'], `The headline should fit two lines at ${width}px.`);
       assert(phone['Human words.'].height < desktop['Human words.'].height * 0.55,
         'A narrow viewport should scale the headline separately from desktop.');
-      assert(Math.abs(phone['Next shader'].y - phone['Edit shader'].y) < 4,
-        'The mobile hero actions should share a row.');
-      assert(phone['Edit shader'].y < 550, 'The hero controls should be reachable on a phone.');
+      const edge=await arrows();
+      assert(edge.some(item=>item.x<50) && edge.some(item=>item.x>width-50),'Shader arrows must stay at the screen edges.');
+      assert(phone.Edit?.y<550,'The shader Edit command should be reachable on a phone.');
       assert(phone.Docs.y < 110, 'The mobile navigation should use a compact header.');
       await capture('homepage-phone-'+width);
       if (width === 390) {
         await resize(width, height, 3, true);
         const denser = await captions();
-        for (const label of ['DynLex', 'Human words.', 'Next shader'])
+        for (const label of ['DynLex', 'Human words.', 'Edit'])
           assert(Math.abs(phone[label].y - denser[label].y) < 2, `Pixel density moved ${label}.`);
       }
     }
@@ -39,7 +40,7 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
     for (const [width, height] of [[812, 375], [932, 430]]) {
       await resize(width, height, 2, true);
       const landscape = await captions();
-      assert(landscape['Human words.'] && landscape['Edit shader']?.y < height - 5,
+      assert(landscape['Human words.'] && landscape.Edit?.y < height - 5,
         `The landscape headline and actions should fit at ${width}×${height}.`);
       await capture('homepage-landscape-'+width);
     }
@@ -91,4 +92,10 @@ export async function verifyMobileSwipe({command,evaluate,waitFor}) {
     await command('Emulation.setTouchEmulationEnabled', {enabled:false});
   }
   console.log('Mobile Chrome touch scrolling updates the document without activating a link.');
+}
+
+export async function clickHomepageShader({evaluate,controls},direction) {
+  const point=await evaluate(`window.iconProbe.find(item=>item.x${direction<0?'<60':'>innerWidth-60'} && item.y>140)`);
+  assert(point,'The shader navigation arrow is missing');
+  await controls.click(point.x,point.y);
 }

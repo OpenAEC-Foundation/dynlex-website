@@ -17,6 +17,10 @@ export async function verifyStudioDebugger({command,evaluate,waitFor,controls,ca
   await studioToolbar({controls,evaluate},'Debug');
   const paused=async count=>{
     await waitFor(`window.siteProbe.debugEvents.filter(event=>event.type==='program-paused').length===${count}`);
+    await waitFor(`(() => {
+      const frame=window.siteProbe.debugEvents.filter(event=>event.type==='program-paused').at(-1).frames[0];
+      return window.siteProbe.visible.includes('* '+frame.name+' · line '+(frame.range.start.line+1));
+    })()`);
     await waitFor('document.activeElement===document.querySelector("textarea") && window.colorProbe.some(item=>item.text.includes("import") && item.x<innerWidth/2)');
   };
   const latest="window.siteProbe.debugEvents.filter(event=>event.type==='program-paused').at(-1)";

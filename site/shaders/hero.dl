@@ -2,7 +2,7 @@ import ../state.dl
 import ../packages/dynlex-ide/studio/language.dl
 import ../packages/dynlex-ide/studio/shader.dl
 import rendering.dl
-import ../home/rendering.dl
+import ../home/shader_controls.dl
 import ../games/river/controller.dl
 import ../games/farm/controller.dl
 
@@ -14,11 +14,15 @@ to [show prepared website shader] {integer:index} [in] {a pointer to website sta
     set scene's active to false
     set entry to the item at index in (the site's shaders)
     set destination to "/ide/index.html?mode=shader&scene=" + (the string form of (entry's id))
-    set the destination of "Edit shader" in (state's view's instance) to destination
+    set (the UI value for (the address of (state's edit shader control's node)) in (state's view's instance))'s destination to destination
     request a UI redraw in (state's view)
 
 to advance to the next website shader in {a pointer to website state:state}:
-    set state's requested shader to (state's requested shader + 1) mod (the length of (the site's shaders))
+    change website shader by 1 in state
+
+to change website shader by {integer:direction} in {a pointer to website state:state}:
+    set count to the length of (the site's shaders)
+    set state's requested shader to (state's requested shader + direction + count) mod count
     set scene to state's shaders + state's requested shader
     if scene's resource != (0 as a pointer):
         show prepared website shader (state's requested shader) in state
@@ -39,7 +43,7 @@ to paint the website shader {a pointer to UI canvas frame:painting}:
             set texture to the rendered website shader scene sized width by height in (state's view)
             draw UI texture texture in (painting's bounds) in (UI ink 255 255 255) with opacity ((255.0 * weight / coverage) as an integer) on (painting's frame)
         increment index
-    paint the homepage shade painting
+    place homepage shader controls within (painting's bounds) in state
 
 to [prepare website shader] {integer:index} [in] {a pointer to website state:state}:
     set scene to state's shaders + index

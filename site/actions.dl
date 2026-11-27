@@ -9,6 +9,9 @@ import account/controller.dl
 import libraries/controller.dl
 import home/source.dl
 
+to open website example {string:source} in {a pointer to website state:state}:
+    navigate to ("/ide/index.html?code64=" + (the Base64 URL form of source)) in state
+
 to follow website link {a pointer to UI instance:instance}:
     set state to the website state in instance
     set destination to (the UI value for (instance's event target) in instance)'s destination
@@ -35,6 +38,9 @@ to follow website link {a pointer to UI instance:instance}:
         return nothing
     if follow website river action destination in state:
         return nothing
+    if destination = "action:previous-shader":
+        change website shader by -1 in state
+        return nothing
     if destination = "action:next-shader":
         advance to the next website shader in state
         return nothing
@@ -49,11 +55,15 @@ to follow website link {a pointer to UI instance:instance}:
             stop website program index in state
             return nothing
         increment index
+    if (destination = "action:open-square") or (destination = "action:open-vocabulary"):
+        set label to "Square field" if destination = "action:open-square", else "Vocabulary"
+        set editor to the program source within label in state
+        set source to the UI main source of editor in (state's language) at (state's view's seconds) seconds
+        open website example source in state
+        return nothing
     if destination = "action:open-example":
-        select website editor mode 0 in state
         set parent to the parent of (instance's event target) within (instance's description)
-        load website source "IDE source" from (the string form of (parent's content)) in state
-        navigate to (the string form of "/ide/index.html") in state
+        open website example (the string form of (parent's content)) in state
         return nothing
     if (destination has "action:download" at offset 0) or (destination = "action:retry-downloads"):
         follow website download destination in state

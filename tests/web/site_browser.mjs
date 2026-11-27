@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {verifySourceLineCommit} from './source_commit_checks.mjs';
 import {verifyStudioDebugger} from './studio_debugger_checks.mjs';
 import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs';
-import {studioMenu} from './studio_controls.mjs';
+import {studioMenu,studioToolbar} from './studio_controls.mjs';
+import {verifyRunControls} from './studio_run_controls_checks.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
 import {verifyContextualEditorActions,verifyDebugLibrarySource} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
@@ -23,7 +24,7 @@ import {verifyFarmRestore} from './site_farm_restore_checks.mjs';
 import {verifyFarmWeather} from './site_farm_weather_checks.mjs';
 import {verifyIdeTheme} from './site_theme_checks.mjs';
 import {verifyRiverInspection} from './site_river_inspection_checks.mjs';
-import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome} from './site_home_interaction_checks.mjs';
+import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome, clickHomepageShader} from './site_home_interaction_checks.mjs';
 import {verifyHomepageStory,verifyWebsiteSource} from './site_homepage_story_checks.mjs';
 import {verifyContextLoss} from './site_context_loss_checks.mjs';
 
@@ -132,7 +133,7 @@ try {
     }
     const screenshot = await command('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(`.cache/site-failed-${graphicsMode}.png`, Buffer.from(screenshot.data, 'base64'));
-    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value})')}\n${stderr}`);
+    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value,pauses:window.siteProbe.debugEvents})')}\n${stderr}`);
   };
   await command('Runtime.enable'); await command('Page.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'deny' });
@@ -423,6 +424,10 @@ try {
       assert(traceComplete,'Chrome did not finish the requested trace');
       await fs.writeFile('.cache/farm-browser-trace.json',JSON.stringify({traceEvents}));
     }
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'run-controls') {
+    await verifyRunControls({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'hero') {
+    await verifyResponsiveHome({command,evaluate,waitFor,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'debugger') {
     await verifyStudioDebugger({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'studio-layout') {
@@ -448,13 +453,22 @@ try {
     await verifyHomeShader({command,evaluate,waitFor});
     await verifyResponsiveHome({command,evaluate,waitFor,capture});
     await capture('homepage-desktop');
-    await clickText('Next shader'); await pause(1200); await capture('terrain');
+    await clickHomepageShader({evaluate,controls},1); await pause(1200); await capture('terrain');
+    await clickText('Edit');
+    await waitFor('location.pathname==="/ide/index.html" && new URLSearchParams(location.search).get("mode")==="shader"');
+    const editedScene=await evaluate('new URLSearchParams(location.search).get("scene")');
+    await waitFor(`window.siteProbe.visible.includes(${JSON.stringify(editedScene+'.dl')})`);
+    await capture('homepage-edit-shader');
+    await clickText('DynLex Studio');
+    await waitFor('location.pathname==="/index.html" && window.colorProbe.some(item=>item.text==="Challenges" && item.y<140)');
     await clickNavigation('Challenges');
     await waitFor('location.pathname === "/challenges/index.html" && document.title === "DynLex Challenges"');
     await revealText('Open the river challenge →');
     await capture('challenges');
     await clickNavigation('DynLex');
-    await clickText('Run square field ▶');
+    await clickText('Try this in Studio');
+    await waitFor('location.pathname==="/ide/index.html"');
+    await studioToolbar({controls,evaluate},'Run');
     await waitFor('window.siteProbe.texts.includes("64")');
     await capture('homepage-readability');
     await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
@@ -468,8 +482,8 @@ try {
   } else {
   await verifyHomeShader({command,evaluate,waitFor});
   await verifyResponsiveHome({command,evaluate,waitFor,capture});
-  await clickText('Next shader'); await pause(1500); await capture('terrain');
-  await clickText('Next shader'); await pause(1500); await capture('nano');
+  await clickHomepageShader({evaluate,controls},1); await pause(1500); await capture('terrain');
+  await clickHomepageShader({evaluate,controls},1); await pause(1500); await capture('nano');
   await clickNavigation('Challenges');
   await waitFor('location.pathname === "/challenges/index.html"');
   await pause(700);
@@ -560,14 +574,17 @@ try {
   await clickNavigation('Language');
   await waitFor('location.hash === "#language"'); await pause(1000);
   await capture('vocabulary');
-  await clickText('Remix'); await clickVisibleText('import lib/std.dl');
+  await clickText('Remix'); await clickText('Try these phrases in Studio');
+  await waitFor('location.pathname==="/ide/index.html"');
   await key('Enter','Enter',13,2);
   await command('Input.dispatchMouseEvent',{type:'mouseWheel',x:1100,y:700,deltaX:0,deltaY:300});
   await waitFor('window.siteProbe.texts.includes("The sketch is alive.")');
+  await command('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/index.html#language`});
+  await waitFor('window.siteProbe?.paints>2');
   await clickNavigation('Language'); await pause(1000); await clickText('Define'); await clickVisibleText('import lib/std.dl');
   await key('KeyA','a',65,2);
   await command('Input.insertText',{text:'import lib/std.dl\nprint line "Retained definition"'});
-  await clickText('Remix'); await clickText('Define'); await clickText('Run vocabulary ▶');
+  await clickText('Remix'); await clickText('Define'); await clickText('Try these phrases in Studio'); await waitFor('location.pathname==="/ide/index.html"'); await studioMenu(controls,'Run','Run program');
   await command('Input.dispatchMouseEvent',{type:'mouseWheel',x:1100,y:700,deltaX:0,deltaY:300});
   await waitFor('window.siteProbe.texts.includes("Retained definition")');
   await capture('vocabulary-executed');

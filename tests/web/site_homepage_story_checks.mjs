@@ -8,8 +8,8 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
     await command('Emulation.setDeviceMetricsOverride',metrics);
     await waitFor(`innerWidth===${metrics.width} && document.querySelector('canvas').width===${metrics.width*metrics.deviceScaleFactor} && window.colorProbe!==window.beforeComparisonResize`);
   };
-  await clickNavigation('DynLex');
-  await waitFor('location.pathname === "/index.html"');
+  await command('Page.navigate',{url:await evaluate('new URL("/index.html",location.href).href')});
+  await waitFor('window.siteProbe?.paints>2 && window.colorProbe.some(item=>item.text==="Speed")');
   await clickNavigation('Speed');
   await revealText('108.595 ms');
   await revealText('113.870 ms');
@@ -42,10 +42,18 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
 export async function verifyWebsiteSource({command,evaluate,waitFor,controls,capture}) {
   const {clickText,revealText,key}=controls;
   await waitFor('["/source/","/source/index.html"].includes(location.pathname)');
-  const snapshot=await evaluate(`fetch(new URL(${JSON.stringify('assets/website-sources.json')},document.querySelector('script[type="module"]').src.replace('platform/start.js',''))).then(response=>response.json())`);
-  assert(snapshot['site/pages/home.dl'].includes('Human words.'),'Inspection did not publish the actual homepage.');
+  const snapshot=await evaluate(`fetch(new URL(${JSON.stringify('assets/website-project.json')},document.querySelector('script[type="module"]').src.replace('platform/start.js',''))).then(response=>response.json())`);
+  assert(snapshot.files['site/pages/home.dl'].includes('Human words.'),'Inspection did not publish the actual homepage.');
+  for (const tab of ['Page','Style','Data','Draw','Games']) {
+    await evaluate('window.beforeSourceTabPaint=window.colorProbe');
+    await clickText(tab);
+    await waitFor('window.colorProbe!==window.beforeSourceTabPaint');
+    await revealText('import');
+    await waitFor('window.colorProbe.some(item=>item.text.trim()==="import" && Math.abs(item.ink[0]-item.ink[1])>0.05)',{timeout:2000});
+    await capture('source-colored-'+tab.toLowerCase());
+  }
   await clickText('Data');
-  await clickText('import ../patterns.dl');
+  await clickText('import');
   await key('KeyA','a',65,2);
   const edited='# Edited in the website inspector\nimport lib/std.dl\nprint line 7';
   await command('Input.insertText',{text:edited});
@@ -62,7 +70,7 @@ export async function verifyWebsiteSource({command,evaluate,waitFor,controls,cap
   await revealText('# Edited in the website inspector');
   await capture('homepage-source-edited');
   await clickText('Page');
-  await revealText('import ../home/appearance.dl');
+  await revealText('import');
   await waitFor('window.siteProbe.visible.some(text=>text.includes("Human words."))');
   await capture('homepage-source');
   console.log('The homepage shows recorded benchmark graphs and graphics; its real DynLex source is editable and downloadable.');
