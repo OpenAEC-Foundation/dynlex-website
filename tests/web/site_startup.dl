@@ -8,10 +8,14 @@ the site's pages means: [home page, challenges page, IDE page, river character p
 document startup fixture:
     code:
         use UI palette (the website colors for false) in this window
+    view group "Site navigation visibility" using header appearance:
+        region "Site header" using header appearance:
     home page
     challenges page
     IDE page
     river character page
+    view group "Site footer visibility" using no UI appearance:
+        region "Site footer" using footer appearance:
 
 set instance to an instance of startup fixture
 set driver to the value at (the test UI driver)
