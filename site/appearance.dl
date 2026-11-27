@@ -165,7 +165,7 @@ appearance game save status appearance:
     font size is 15
     padding is 12
 
-appearance code appearance:
+appearance code surface appearance:
     background is UI ink 42 42 50
     text is UI ink 250 250 249
     font is "assets/fonts/JetBrainsMono-400.ttf"
@@ -173,11 +173,15 @@ appearance code appearance:
     line spacing is 1.7
     corner radius is 12
     padding is 24
-    height is 260
-    lines do not wrap
     when viewport is below 700:
         line spacing is 1.55
         padding is 14
+
+appearance code appearance:
+    use code surface appearance
+    height is 260
+    lines do not wrap
+    when viewport is below 700:
         height is 200
 
 appearance output appearance:

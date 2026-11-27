@@ -3,6 +3,11 @@ import {verifySourceDefinition,verifySourceHover} from './editor_feature_checks.
 
 export async function verifyHomepageStory({command,evaluate,waitFor,controls,capture}) {
   const {clickNavigation,clickText,revealText,key}=controls;
+  const resize=async metrics=>{
+    await evaluate('void (window.beforeComparisonResize=window.colorProbe)');
+    await command('Emulation.setDeviceMetricsOverride',metrics);
+    await waitFor(`innerWidth===${metrics.width} && document.querySelector('canvas').width===${metrics.width*metrics.deviceScaleFactor} && window.colorProbe!==window.beforeComparisonResize`);
+  };
   await clickNavigation('DynLex');
   await waitFor('location.pathname === "/index.html"');
   await clickNavigation('Speed');
@@ -13,7 +18,7 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-python-performance');
   await revealText('Ten squares, rendered by the DynLex code in this site. Drawing bodies shown; window and frame setup are omitted in both examples. The OpenGL example uses its older immediate-mode API.');
   await capture('homepage-graphics');
-  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
+  await resize({width:390,height:844,deviceScaleFactor:2,mobile:true});
   await clickNavigation('Speed');
   await revealText('113.870 ms');
   await capture('homepage-native-phone');
@@ -23,7 +28,7 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-opengl-phone');
   await revealText('Ten squares, rendered by the DynLex code in this site. Drawing bodies shown; window and frame setup are omitted in both examples. The OpenGL example uses its older immediate-mode API.');
   await capture('homepage-graphics-phone');
-  await command('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await resize({width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await clickText('Inspect the drawing source');
   await waitFor('location.pathname === "/source/index.html" && location.hash === "#drawing"');
   await revealText('import benchmarks.dl');

@@ -64,7 +64,8 @@ appearance homepage code appearance:
     height is 224
 
 appearance homepage code text appearance:
-    use homepage code appearance
+    use code surface appearance
+    padding is 18
     height is 0
     minimum height is 180
 
