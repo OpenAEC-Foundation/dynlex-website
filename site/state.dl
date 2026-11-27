@@ -29,6 +29,8 @@ class:
         requests as a pointer to website request
         route as a string
         fragment as a string
+        source loading as a boolean
+        source loaded as a boolean
         environment as a pointer to JSON value
         shaders as website shader view array of (the length of (the site's shaders)) items
         shader index as an integer

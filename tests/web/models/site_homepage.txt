@@ -1,0 +1,2 @@
+The homepage presents readable code, measured graphs and a rendered graphics comparison.
+Challenges use a separate route and retain both games.

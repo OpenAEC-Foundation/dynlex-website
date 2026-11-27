@@ -1,0 +1,25 @@
+import ../home/appearance.dl
+
+website page source page at "/source/index.html" titled "Inspect the DynLex website" described "Inspect and edit the actual DynLex source behind this website, its graphs, drawing patterns, and challenges.":
+    region "Site source workspace" using homepage light appearance:
+        paragraph "BUILT IN THE LANGUAGE IT INTRODUCES" using signal appearance
+        paragraph "Open the hood." using title appearance
+        paragraph "These are the actual files used to build this version of the website. Edit them here. Hover to inspect patterns, use F12 to follow definitions, and save your edited file." using body appearance
+        paragraph "Source inspection status" containing "Loading website source…" using signal appearance
+        tab group "Site files" using homepage source tabs appearance:
+            tab "Page":
+                source pane "Homepage declaration" containing "" using homepage source appearance
+            tab "Style":
+                source pane "Homepage styles" containing "" using homepage source appearance
+            tab "Data":
+                source pane "Homepage benchmark data" containing "" using homepage source appearance
+            tab "Draw":
+                region "drawing" using stack appearance:
+                    source pane "Homepage drawing" containing "" using homepage source appearance
+            tab "Games":
+                source pane "Challenges declaration" containing "" using homepage source appearance
+        region "Source workspace actions" using columns appearance:
+            link "Save edited file" to "action:save-site-source" using primary link appearance
+            link "Reload website source" to "action:load-site-source" using link appearance
+        paragraph "Editing changes your source buffer. Save the file into a checkout of dynlex-website and run python3 scripts/build_site.py to rebuild the site. The published page changes when you deploy that build." using body appearance
+        link "Get the complete website project" to "https://github.com/OpenAEC-Foundation/dynlex-website" using link appearance

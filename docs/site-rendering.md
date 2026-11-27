@@ -1,7 +1,7 @@
 # Farm rendering migration
 
 Farm's geometry, materials, cameras, lighting and website controls are written
-in DynLex using the pinned shared UI SDK. The challenge opens from the homepage,
+in DynLex using the pinned shared UI SDK. The challenge opens from the separate `/challenges/` page,
 renders its world, accepts pointer and keyboard input, and compiles roles through
 the same compiler service as the standard editor. The separate rendering probes
 use their own build directory.

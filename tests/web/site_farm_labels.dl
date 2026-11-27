@@ -2,7 +2,7 @@ import ../../site/actions.dl
 import site_fixture.dl
 import ../../site/packages/dynlex-ui/testing/driver.dl
 
-the site's pages means: [home page, IDE page]
+the site's pages means: [home page, challenges page, IDE page]
 
 to [paint Farm label test] {a pointer to UI canvas frame:painting}:
     set state to the website state in (painting's instance)
@@ -47,14 +47,14 @@ to get [a Farm label test destination for] {a pointer to website farm actor:acto
     return a new website farm point
 
 set instance to an instance of website fixture
-show page "/index.html" in (the address of instance)
+show page "/challenges/index.html" in (the address of instance)
 set driver to the value at the test UI driver
 set driver's shader operations to the browser UI shader operations
 set view to a UI view of (the address of instance) sized 1600 by 1100 using font "regular" with (the address of driver)
 set state to a new website state
 set state's services to the browser UI service provider
 set state's view to the address of view
-set state's route to "/index.html"
+set state's route to "/challenges/index.html"
 set instance's state to (the address of state) as a pointer
 set state's farm's names to UI floating controls attached to (the control labeled "Farm scene" in (the address of instance)) in (the address of view)
 open website source editors in (the address of state)

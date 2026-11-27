@@ -2,7 +2,7 @@
 import ../../site/actions.dl
 import site_fixture.dl
 
-the site's pages means: [home page, IDE page]
+the site's pages means: [home page, challenges page, IDE page]
 
 set painter to (the function named "paint the website Farm $") as a pointer
 require condition (painter != (0 as a pointer)) reporting "The Farm surface has no painter"
@@ -14,7 +14,7 @@ set view's instance to the address of instance
 set state to a new website state
 set state's services to the browser UI service provider
 set state's view to the address of view
-set state's route to "/index.html"
+set state's route to "/challenges/index.html"
 set instance's state to (the address of state) as a pointer
 prepare website fixture editors in (the address of state)
 initialize the website Farm in (the address of state)

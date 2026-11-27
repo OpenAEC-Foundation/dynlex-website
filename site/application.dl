@@ -5,9 +5,12 @@ import programs/commands.dl
 import games/river/rendering.dl
 import games/river/inspection/controller.dl
 import startup.dl
+import home/rendering.dl
 
 # Replies have explicit owners and purposes. Platform services do not decide UI state.
 to get receive website reply {a pointer to JSON value:response} for {integer:job} indexed {integer:index} in {a pointer to website state:state}:
+    if job = 29:
+        receive website inspection source response in state
     if job = 25:
         receive the Studio library catalog response in state
     if job = 26:
@@ -149,6 +152,8 @@ to read website input {a pointer to UI view:view}:
                 if pending's purpose = 23:
                     set state's farm's clock request to 0
                     pause website Farm in state
+                if pending's purpose = 29:
+                    fail website inspection source reporting ("Website source transport failed: " + (the compact JSON form of document)) in state
                 if pending's purpose = 24:
                     fail website execution deadline (pending's index) in state
             deallocate pending
@@ -228,6 +233,7 @@ function open the DynLex website using {a pointer to UI driver:driver} with {a p
         bind website program commands in state
         bind Studio controls in instance
         bind website libraries in instance
+        bind homepage graphics in instance
         bind (the control labeled "Live shader" in instance) in instance to (the function named "paint the website shader $") for event 1
         watch UI input in view using (the function named "read website input $")
         update UI frames in view using (the function named "advance the website frame $")

@@ -25,6 +25,14 @@ try {
   assert(pages.some(page=>page.path==='/river-character-sheet.html'),
     'The release omitted the production character inspection route');
   assert(pages.some(page=>page.path==='/libraries/index.html'),'The public library directory is absent');
+  assert(pages.some(page=>page.path==='/challenges/index.html'),'Challenges have no independent release shell');
+  assert(pages.some(page=>page.path==='/source/index.html'),'Website inspection has no release shell');
+  const snapshot=JSON.parse(await readFile(path.join(directory,'assets/website-sources.json'),'utf8'));
+  for(const name of ['site/pages/home.dl','site/home/appearance.dl','site/home/benchmarks.dl','site/home/rendering.dl','site/pages/challenges.dl','site/libraries/catalog.dl']) {
+    const source=name==='site/libraries/catalog.dl'?null:await readFile(path.join(root,name),'utf8');
+    if(source!==null) assert.equal(snapshot[name],source,`The inspectable source for ${name} differs from the build`);
+    else assert.equal(typeof snapshot[name],'string','The snapshot omitted generated library metadata');
+  }
   const catalog=JSON.parse(await readFile(path.join(directory,'libraries/index.json'),'utf8'));
   for(const library of catalog.libraries) {
     const archive=`/libraries/${library.name}/${library.source.contentHash}.zip`;

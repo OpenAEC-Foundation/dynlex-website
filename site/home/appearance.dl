@@ -1,0 +1,130 @@
+import ../appearance.dl
+
+appearance homepage section appearance:
+    use content appearance
+    padding is 64
+    gap is 28
+    when viewport is below 900:
+        padding is 28
+    when viewport is below 700:
+        padding is 20
+        gap is 20
+
+appearance homepage dark appearance:
+    use homepage section appearance
+    background is UI ink 15 20 32
+    text is UI ink 240 243 250
+
+appearance homepage light appearance:
+    use homepage section appearance
+    background is UI ink 244 246 250
+    text is UI ink 25 34 51
+
+appearance homepage eyebrow appearance:
+    use signal appearance
+    font size is 14
+    text is UI ink 245 183 60
+
+appearance homepage dark body appearance:
+    use body appearance
+    text is UI ink 181 193 214
+
+appearance homepage panel appearance:
+    background is UI ink 23 31 47
+    border is UI ink 54 66 88
+    border width is 1
+    corner radius is 14
+    padding is 28
+    gap is 16
+    when viewport is below 700:
+        padding is 16
+
+appearance homepage metric appearance:
+    use title appearance
+    font size is 72
+    text is UI ink 245 183 60
+    when viewport is below 700:
+        font size is 48
+
+appearance homepage graph appearance:
+    height is 128
+
+appearance homepage tall graph appearance:
+    height is 192
+
+appearance homepage squares appearance:
+    height is 128
+    when viewport is below 700:
+        height is 64
+
+appearance homepage code appearance:
+    use code appearance
+    font size is 14
+    padding is 18
+    height is 224
+
+appearance homepage code text appearance:
+    use homepage code appearance
+    height is 0
+    minimum height is 180
+
+appearance homepage note appearance:
+    use homepage dark body appearance
+    font size is 14
+
+appearance homepage light note appearance:
+    use body appearance
+    font size is 14
+
+appearance homepage link appearance:
+    use link appearance
+    text is UI ink 245 198 91
+
+appearance homepage hero body appearance:
+    use body appearance
+    text is UI ink 232 237 248
+
+appearance homepage proof appearance:
+    use content appearance
+    background is UI ink 23 31 47
+    text is UI ink 240 243 250
+    columns are 3
+    stack below 600
+    padding is 20
+    gap is 24
+
+appearance homepage proof text appearance:
+    font is bold
+    font size is 17
+    text is centered
+
+appearance homepage source appearance:
+    use code appearance
+    height is 560
+    when viewport is below 700:
+        height is 360
+
+appearance vocabulary tabs appearance:
+    font is bold
+    font size is 14
+    gap is 16
+    text is UI ink 245 198 91
+    corner radius is 6
+
+appearance homepage hero actions appearance:
+    columns are 3
+    gap is 16
+    when viewport is below 1000:
+        gap is 4
+
+appearance homepage hero CTA appearance:
+    use primary link appearance
+    when viewport is below 1000:
+        font size is 14
+        padding is 8
+
+appearance homepage source tabs appearance:
+    use vocabulary tabs appearance
+    text is UI ink 146 64 14
+    when viewport is below 700:
+        gap is 8

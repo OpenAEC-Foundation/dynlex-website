@@ -1,0 +1,25 @@
+# Recorded results, not browser measurements. Sources and method are linked beside each chart.
+import ../patterns.dl
+
+class:
+    patterns:
+        homepage benchmark
+    members:
+        label as a C string
+        milliseconds as a floating-point number
+        caption as a C string
+        ink as UI paint
+
+the native homepage benchmarks means: [
+    @intrinsic("construct", homepage benchmark, "C++", 108.595, "108.595 ms", UI ink 151 165 192),
+    @intrinsic("construct", homepage benchmark, "DynLex", 113.870, "113.870 ms", UI ink 245 183 60)
+]
+
+the Python homepage benchmarks means: [
+    @intrinsic("construct", homepage benchmark, "Python", 6556.0, "6.556 s", UI ink 151 165 192),
+    @intrinsic("construct", homepage benchmark, "DynLex / O0", 196.0, "0.196 s", UI ink 245 183 60),
+    @intrinsic("construct", homepage benchmark, "C++ / O0", 186.0, "0.186 s", UI ink 91 199 185)
+]
+
+to get homepage benchmark fraction {homepage benchmark:entry} on a scale of {floating-point number:maximum}:
+    return entry's milliseconds / maximum

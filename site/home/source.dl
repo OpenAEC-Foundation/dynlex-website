@@ -1,0 +1,58 @@
+import ../state.dl
+import ../packages/dynlex-ide/studio/configuration.dl
+
+the website source editor labels means: ["Homepage declaration", "Homepage styles", "Homepage benchmark data", "Homepage drawing", "Challenges declaration"]
+the website source editor paths means: ["site/pages/home.dl", "site/home/appearance.dl", "site/home/benchmarks.dl", "site/home/rendering.dl", "site/pages/challenges.dl"]
+
+to load website inspection source in {a pointer to website state:state}:
+    if state's source loading = false:
+        set state's source loading to true
+        if state's source loaded = false:
+            for each label in (the website source editor labels):
+                set editor to the UI source editor labeled label in (state's language)
+                set editor's document's available to false
+        set the "Save edited file" control in (state's view's instance) enabled (state's source loaded)
+        set the text of "Source inspection status" in (state's view's instance) to "Loading website source…"
+        request "fetch" containing (a JSON object containing [JSON text "url" is "assets/website-sources.json"]) for purpose 29 indexed 0 in state
+
+to fail website inspection source reporting {string:detail} in {a pointer to website state:state}:
+    set state's source loading to false
+    set the text of "Source inspection status" in (state's view's instance) to "An error occurred. Check the log."
+    request "log" containing (a JSON object containing [JSON text "level" is "error", JSON text "message" is detail]) for purpose 0 indexed 0 in state
+
+to receive website inspection source {a pointer to JSON value:response} in {a pointer to website state:state}:
+    if (the JSON number named "status" in response) != 200.0:
+        fail website inspection source reporting ("assets/website-sources.json returned HTTP " + (the string form of (the JSON number named "status" in response))) in state
+        return nothing
+    parse (the JSON text named "text" in response) as JSON and set parsed to it
+    if (parsed succeeded) = false:
+        fail website inspection source reporting (the string form of "assets/website-sources.json contains invalid JSON") in state
+        return nothing
+    set files to parsed's value
+    set labels to the website source editor labels
+    set paths to the website source editor paths
+    loop index from 0 to (the length of labels):
+        set label to the item at index in labels
+        set path to the string form of (the item at index in paths)
+        set editor to the UI source editor labeled label in (state's language)
+        set document to editor's document's project's entry
+        require condition (files has JSON member named path) reporting "A website source file is absent from its build snapshot"
+        set imports to a copy of JSON node files
+        remove JSON member path from imports
+        configure UI source document document named path at (the project URI for path under (state's language's client's root)) prefixed by "" using UI CPU analysis with files imports
+        free imports
+        set document's available to true
+        load website source label from (the JSON text named path in files) in state
+    free files
+    set state's source loading to false
+    set state's source loaded to true
+    set the "Save edited file" control in (state's view's instance) enabled true
+    set the text of "Source inspection status" in (state's view's instance) to "Actual build source · editable · hover or F12 to inspect"
+    animate UI view (state's view)
+
+to save website inspection source in {a pointer to website state:state}:
+    require condition (state's source loaded) reporting "Website source cannot be saved before loading"
+    set editor to the program source within "Site files" in state
+    synchronize UI source workspace (state's language) at (state's view's seconds) seconds
+    set document to editor's document
+    request "download" containing (a JSON object containing [JSON text "name" is (document's filename), JSON text "type" is "text/plain;charset=utf-8", JSON text "content" is (document's source)]) for purpose 0 indexed 0 in state

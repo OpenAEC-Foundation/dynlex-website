@@ -1,6 +1,6 @@
 # Programmable farm
 
-The second homepage challenge is a 20×20, depth-buffered DynLex 3D farm. It opens
+The second challenge at `/challenges/` is a 20×20, depth-buffered DynLex 3D farm. It opens
 after solving the river puzzle, or immediately through the challenge skip button.
 The farmer is controlled directly; only workers receive programs. A new farm
 starts with one worker, Ada, two chickens, and an empty cow pasture.
@@ -125,7 +125,7 @@ conditions and control flow. It emits a structured cooperative plan through the
 real compiler, including nested branches, loops and reusable `to ...:` functions.
 It defines its own control-flow vocabulary rather than importing `std.dl`.
 
-The homepage compiler provides the compiled WASM artifact. A dedicated short-lived
+The website compiler provides the compiled WASM artifact. A dedicated short-lived
 worker executes it to build the plan, with output and execution limits. It first
 confirms that its runtime imports and message handler are ready, then receives
 the role artifact. Loading the runtime and instantiating WASM have a separate

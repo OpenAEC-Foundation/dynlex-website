@@ -211,7 +211,7 @@ to [advance the website river in] {a pointer to website state:state}:
     set view to state's view
     set river to the address of (state's river)
     set visible to false
-    if (state's route = "/index.html") and ((the value of "Challenge views" in (view's instance)) = 1):
+    if (state's route = "/challenges/index.html") and ((the value of "Challenge views" in (view's instance)) = 1):
         set canvas to the UI layout labeled "River scene" in (view's layout)
         set visible to ((canvas's painted bounds' y + canvas's painted bounds' height) > 0.0) and (canvas's painted bounds' y < view's height)
         set river's artwork to the website river artwork status in view

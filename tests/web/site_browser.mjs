@@ -19,6 +19,7 @@ import {verifyFarmWeather} from './site_farm_weather_checks.mjs';
 import {verifyIdeTheme} from './site_theme_checks.mjs';
 import {verifyRiverInspection} from './site_river_inspection_checks.mjs';
 import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome} from './site_home_interaction_checks.mjs';
+import {verifyHomepageStory,verifyWebsiteSource} from './site_homepage_story_checks.mjs';
 
 const directory = path.resolve(process.argv[2] || 'build/site');
 const graphicsMode = process.argv[3] || 'system';
@@ -98,9 +99,14 @@ try {
     else if (message.method === 'Tracing.tracingComplete') traceComplete=true;
     else if (message.method === 'Fetch.requestPaused') {
       intercept(message.params).catch(error => errors.push(String(error)));
-    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
+    } else if (message.method === 'Runtime.exceptionThrown') {
+      errors.push(message.params.exceptionDetails); console.error('Browser runtime exception:',JSON.stringify(message.params.exceptionDetails));
+    }
     else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-      errors.push(message.params.args.map(arg => arg.description || arg.value));
+      const detail=message.params.args.map(arg => arg.description || arg.value);
+      errors.push(detail); console.error('Browser console error:',JSON.stringify(detail));
+    } else if (message.method === 'Runtime.consoleAPICalled' && message.params.args[0]?.value === 'DynLex:') {
+      console.log('DynLex program output:',message.params.args.slice(1).map(arg=>arg.description||arg.value).join(' '));
     }
   });
   const command = (method, params = {}) => new Promise((resolve, reject) => {
@@ -111,15 +117,16 @@ try {
     assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
-  const waitFor = async expression => {
-    for (let count = 0; count < 300; count++) {
+  const waitFor = async (expression,{timeout=30000}={}) => {
+    const deadline=Date.now()+timeout;
+    while (Date.now()<deadline) {
       assert.equal(errors.length, 0, JSON.stringify(errors));
       if (await evaluate(expression)) return;
       await pause(100);
     }
     const screenshot = await command('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(`.cache/site-failed-${graphicsMode}.png`, Buffer.from(screenshot.data, 'base64'));
-    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20)})')}\n${stderr}`);
+    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.language.slice(-30),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value})')}\n${stderr}`);
   };
   await command('Runtime.enable'); await command('Page.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'deny' });
@@ -147,6 +154,7 @@ try {
   await command('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.siteProbe = { paints: 0, api: '', texts: [], visible: [], diagnostics: [], completions: [], compilations: [], builds: [], downloads: [], programOutput: '', pictures: [], farmDraws: [], farmFrames: [], farmTimings: [], glDraws: 0, farmClouds: [], farmWeather: [], farmMeshUploads: 0, nonPrintingBudgetPrograms: 0, heroFrames: 0, riverTitle: null };
     window.siteProbe.projectWrites = [];
+    window.siteProbe.language = [];
     const storeProject = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key,value) {
       const result = storeProject.call(this,key,value);
@@ -274,6 +282,8 @@ try {
     const BrowserWorker = window.Worker;
     window.Worker = class extends BrowserWorker {
       postMessage(message, ...args) {
+        window.siteProbe.language.push({direction:'sent',type:message.type,method:message.payload?.message?.method,
+          uri:message.payload?.message?.params?.textDocument?.uri});
         if (message.type === 'compile') window.siteProbe.compilations.push(message.payload.entry);
         // A traced loop reaches the output cap first. Compile this synthetic
         // non-printing program without tracing to exercise the real UI deadline.
@@ -286,6 +296,7 @@ try {
       constructor(...args) {
         super(...args);
         this.addEventListener('message', ({ data }) => {
+          window.siteProbe.language.push({direction:'received',type:data.type,keys:Object.keys(data),messages:Array.isArray(data.result)?data.result.map(message=>({method:message.method,id:message.id,error:message.error})):undefined});
           if (data.event?.output) window.siteProbe.programOutput += data.event.output;
           if (data.result?.status !== undefined) window.siteProbe.builds.push({
             status: data.result.status, stages: Object.keys(data.result.stages || {})
@@ -332,9 +343,9 @@ try {
   ` });
   await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   const inspection=process.env.DYNLEX_SITE_SCENARIO==='river-inspection';
-  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${inspection?'/river-character-sheet.html':'/'}` });
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${inspection?'/river-character-sheet.html':process.env.DYNLEX_SITE_SCENARIO==='source'?'/source/#drawing':(process.env.DYNLEX_SITE_SCENARIO==='farm'||process.env.DYNLEX_FARM_PROFILE_ONLY)?'/challenges/':'/'}` });
   await waitFor('window.siteProbe?.paints > 2');
-  await waitFor(`window.siteProbe.pictures.includes(${JSON.stringify('assets/games/river/'+(inspection?'boat.webp':'painted-river.webp'))})`);
+  if(inspection) await waitFor('window.siteProbe.pictures.includes("assets/games/river/boat.webp")');
   await pause(1800);
   assert.equal(errors.length,0,JSON.stringify(errors));
   const capture = async name => {
@@ -344,9 +355,12 @@ try {
   await capture(inspection?'river-character-desktop':'desktop');
   console.log(JSON.stringify(await evaluate('({title:document.title,api:window.siteProbe.api,paints:window.siteProbe.paints})')));
   const controls=canvasControls({command,evaluate,capture});
-  const {click,key,clickText,clickVisibleText,revealText}=controls;
+  const {click,key,clickText,clickVisibleText,clickNavigation,revealText}=controls;
   if (inspection) {
     await verifyRiverInspection({command,evaluate,waitFor,controls,capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'source') {
+    await revealText('import benchmarks.dl');
+    await verifyWebsiteSource({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_FARM_PROFILE_ONLY) {
     await controls.clickText('Open the farm challenge →');
     await controls.clickText('Whole farm');
@@ -368,20 +382,34 @@ try {
     await verifyFarmPage({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
     await verifyFarmRestore({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
     await verifyFarmWeather({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'homepage') {
+    await verifyHomeShader({command,evaluate,waitFor});
+    await verifyResponsiveHome({command,evaluate,waitFor,capture});
+    await capture('homepage-desktop');
+    await clickText('Next shader'); await pause(1200); await capture('terrain');
+    await clickNavigation('Challenges');
+    await waitFor('location.pathname === "/challenges/index.html" && document.title === "DynLex Challenges"');
+    await revealText('Open the river challenge →');
+    await capture('challenges');
+    await clickNavigation('DynLex');
+    await clickText('Run square field ▶');
+    await waitFor('window.siteProbe.texts.includes("64")');
+    await capture('homepage-readability');
+    await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
   } else {
   await verifyHomeShader({command,evaluate,waitFor});
-  await verifyResponsiveHome({command,evaluate,waitFor});
-  await click(335,627); await pause(1500); await capture('terrain');
-  await click(335,627); await pause(1500); await capture('nano');
-  await click(800,22);
-  await waitFor('location.hash === "#challenges"');
+  await verifyResponsiveHome({command,evaluate,waitFor,capture});
+  await clickText('Next shader'); await pause(1500); await capture('terrain');
+  await clickText('Next shader'); await pause(1500); await capture('nano');
+  await clickNavigation('Challenges');
+  await waitFor('location.pathname === "/challenges/index.html"');
   await pause(700);
   await controls.wheel(250);
   await capture('challenges');
   await waitFor('window.siteProbe.riverTitle !== null');
   const title = await evaluate('window.siteProbe.riverTitle');
   assert(title.descent > 0 && title.bottom >= title.descent, `The river title clipped descenders: ${JSON.stringify(title)}`);
-  await click(1115,22);
+  await clickNavigation('Docs');
   await waitFor('location.pathname === "/wiki/index.html" && document.title === "DynLex Wiki"');
   await pause(1600); await capture('docs');
   // Font and image delivery can finish after navigation under load. A continuous
@@ -398,7 +426,7 @@ try {
     assert(Date.now()<deadline,'An unchanged documentation page kept repainting');
   } while (Date.now()-quietSince<800);
   console.log('Worker checks:', await evaluate(`import('/__tests__/workers.mjs').then(module => module.verifyWorkers(new URL(${JSON.stringify(assetBase)},location.href)))`));
-  await click(1009,22);
+  await clickNavigation('Studio');
   await waitFor('location.pathname === "/ide/index.html" && document.title === "DynLex Studio"');
   await waitFor('window.siteProbe.texts.includes("No problems found.")');
   await pause(500); await capture('ide');
@@ -451,34 +479,34 @@ try {
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await capture('shader-default');
   await clickText('Program');
-  await click(1115,22);
+  await clickNavigation('Docs');
   await waitFor('location.pathname === "/wiki/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/ide/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/wiki/index.html"');
-  await evaluate('history.back()'); await waitFor('location.pathname === "/index.html" && location.hash === "#challenges"');
+  await evaluate('history.back()'); await waitFor('location.pathname === "/challenges/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/"'); await pause(500);
-  await click(905,22);
+  await clickNavigation('Language');
   await waitFor('location.hash === "#language"'); await pause(1000);
   await capture('vocabulary');
   await clickText('Remix'); await clickVisibleText('import lib/std.dl');
   await key('Enter','Enter',13,2);
   await command('Input.dispatchMouseEvent',{type:'mouseWheel',x:1100,y:700,deltaX:0,deltaY:300});
   await waitFor('window.siteProbe.texts.includes("The sketch is alive.")');
-  await click(905,22); await pause(1000); await clickText('Define'); await clickVisibleText('import lib/std.dl');
+  await clickNavigation('Language'); await pause(1000); await clickText('Define'); await clickVisibleText('import lib/std.dl');
   await key('KeyA','a',65,2);
   await command('Input.insertText',{text:'import lib/std.dl\nprint line "Retained definition"'});
   await clickText('Remix'); await clickText('Define'); await clickText('Run vocabulary ▶');
   await command('Input.dispatchMouseEvent',{type:'mouseWheel',x:1100,y:700,deltaX:0,deltaY:300});
   await waitFor('window.siteProbe.texts.includes("Retained definition")');
   await capture('vocabulary-executed');
-  await click(60,37); await waitFor('location.pathname === "/index.html"'); await pause(700);
+  await clickNavigation('DynLex'); await waitFor('location.pathname === "/index.html"'); await pause(700);
   await command('Input.dispatchMouseEvent',{type:'mouseMoved',x:600,y:650});
   await command('Input.dispatchMouseEvent',{type:'mouseWheel',x:600,y:650,deltaX:0,deltaY:720});
   await pause(900); await capture('scrolled');
   await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await pause(900); await verifyMobileSwipe({command,evaluate,waitFor}); await capture('mobile');
   await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-  await pause(500); await click(1220,22);
+  await pause(500); await clickNavigation('Download');
   await waitFor('location.pathname === "/download.html" && window.siteProbe.texts.includes("DynLex for Linux")');
   for (let index = 0; index < 100 && downloads.length === 0; index++) await pause(50);
   assert.deepEqual(downloads, ['https://downloads.invalid/dynlex-linux-x64.deb']);
@@ -510,7 +538,7 @@ try {
   await waitFor('window.siteProbe.diagnostics.some(result => result.uri.endsWith("/caret.dl") && result.diagnostics.length === 0)');
   await capture('ide-replaced');
   const compilations = await evaluate('window.siteProbe.compilations.length');
-  await click(1115,22); await waitFor('location.pathname === "/wiki/index.html"');
+  await clickNavigation('Docs'); await waitFor('location.pathname === "/wiki/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/ide/index.html"');
   await pause(700);
   assert.equal(await evaluate('window.siteProbe.compilations.length'), compilations,
@@ -562,6 +590,7 @@ try {
       scene === 'event-horizon' ? ['fragment'] : ['fragment', 'vertex']);
     await pause(500); await capture('shader-' + scene);
   }
+  await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
   assert.equal(errors.length,0,JSON.stringify(errors));
   }
   assert.equal(errors.length,0,JSON.stringify(errors));

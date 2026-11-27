@@ -10,7 +10,7 @@ to [read website Farm input] {a pointer to UI view:view}:
     if (view's input kind = 7) or (view's input kind = 15):
         release website Farm gesture in state cancelled true
         return nothing
-    if (state's route != "/index.html") or ((the value of "Challenge views" in (view's instance)) != 2):
+    if (state's route != "/challenges/index.html") or ((the value of "Challenge views" in (view's instance)) != 2):
         return nothing
     set cursor to the UI cursor in view
     set inside to (cursor's x >= session's viewport's x) and (cursor's x < session's viewport's x + session's viewport's width)

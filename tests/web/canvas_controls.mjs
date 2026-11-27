@@ -72,5 +72,10 @@ export function canvasControls({command,evaluate,capture}) {
     return point;
   };
   const clickVisibleText=(text,settle=350)=>clickText(text,settle,false);
-  return {click,key,clickText,clickVisibleText,textVisible,revealText,wheel};
+  const clickNavigation=async text=>{
+    const point=await evaluate(`window.colorProbe.find(entry=>entry.text===${JSON.stringify(text)} && entry.y<140)`);
+    if(!point) throw new Error('Missing site navigation: '+text);
+    await click(point.x,point.y);
+  };
+  return {click,key,clickText,clickVisibleText,clickNavigation,textVisible,revealText,wheel};
 }

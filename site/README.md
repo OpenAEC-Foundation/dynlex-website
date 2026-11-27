@@ -26,6 +26,15 @@ Open `http://localhost:7000/` in a browser. The host prefers WebGPU and also
 supports WebGL2. The build uses the pinned compiler and UI
 packages; it does not open a browser or desktop window.
 
+The homepage emphasizes readable syntax, measured performance, and graphics.
+Recorded benchmark data lives in `home/benchmarks.dl`; `home/rendering.dl`
+paints the graphs and the same ten-square pattern displayed in the comparison.
+The evidence links document optimization settings and hardware. Challenges use
+`/challenges/index.html`, including their animation/input route checks.
+`/source/index.html` loads the exact build source from `assets/website-sources.json`
+into independent editable projects, with shared definition inspection and file
+saving. It leaves the live site unchanged until an edited file is built and deployed.
+
 Page declarations live in `pages/`, with shared appearances in `appearance.dl`.
 `interface.dl` composes the pages. Controllers in `programs/`, `editor/`,
 `downloads/` and `shaders/` own behavior and retained state. `games/` contains

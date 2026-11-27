@@ -5,7 +5,7 @@ website page river character page at "/river-character-sheet.html" titled "River
         paragraph "RIVER CHALLENGE / PRODUCTION ARTWORK" using signal appearance
         paragraph "Character animation sheet" using title appearance
         paragraph "Forced frames stay visible. Pause, scrub and inspect the same artwork and animation used in the game." using body appearance
-        link "← Back to the challenges" to "/index.html#challenges" using link appearance
+        link "← Back to the challenges" to "/challenges/index.html" using link appearance
         region "Animation inspection controls" using inspection controls appearance:
             region "Inspection playback" using stack appearance:
                 region "Loop controls" using inspection buttons appearance:

@@ -12,7 +12,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 
 from dependencies import dependency, unpack, site_sources
-from library_catalog import archive_filename, collect_libraries
+from library_catalog import archive_filename, collect_libraries, dynlex_catalog
 
 
 def compile_jobs(root, sources, jobs, stage):
@@ -56,8 +56,8 @@ def write_routes(site, stage, pages, base, fonts):
         route = page['path'].removeprefix('/')
         target = stage / route
         target.parent.mkdir(parents=True, exist_ok=True)
-        source = template.replace('DynLex — Make the language part of the work', html.escape(page['title']))
-        source = source.replace('Explore working sketches, invent project vocabulary, and run DynLex in the browser.',
+        source = template.replace('{{title}}', html.escape(page['title']))
+        source = source.replace('{{description}}',
                                 html.escape(page['description'], quote=True))
         target.write_text(source)
     (stage / 'routes.json').write_text(json.dumps(pages, indent=2) + '\n')
@@ -94,6 +94,7 @@ def main():
     sdk = dependency('dynlex-ui')
     compiler_root = unpack('dynlex-web')
     sources = site_sources()
+    sources['site/libraries/catalog.dl'] = dynlex_catalog(collect_libraries(project, dependency))
     (root / 'build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='dynlex-site-build-', dir=root / 'build') as temporary:
         stage = Path(temporary)
@@ -170,6 +171,7 @@ def main():
         editor.extract(stage / 'packages/dynlex-ide')
         dependencies.update({p.relative_to(root).as_posix(): p.read_text() for p in (site / 'language').glob('*.dl')})
         (stage / 'sdk-sources.json').write_text(json.dumps(dependencies) + '\n')
+        (stage / 'assets/website-sources.json').write_text(json.dumps(sources) + '\n')
         libraries = {path.relative_to(compiler_root).as_posix(): path.read_text()
                      for path in (compiler_root / 'lib').rglob('*.dl')}
         (stage / 'assets/studio-library.json').write_text(json.dumps(libraries | dependencies) + '\n')

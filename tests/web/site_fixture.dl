@@ -1,6 +1,7 @@
 # Controller tests use the production editor/program declarations without loading
 # unrelated documentation pages. Application composition stays in application.dl.
 import ../../site/pages/home.dl
+import ../../site/pages/challenges.dl
 import ../../site/packages/dynlex-ide/studio/page.dl
 import ../../site/packages/dynlex-ide/studio/language.dl
 
@@ -9,6 +10,7 @@ document website fixture:
         use UI palette (the website colors for false) in this window
         set the value of "Studio appearance notice" in this window to -1
     home page
+    challenges page
     IDE page
 
 

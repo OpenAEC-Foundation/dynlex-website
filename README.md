@@ -30,6 +30,17 @@ Open http://127.0.0.1:7000/. The preview uses WebGPU when available, otherwise
 WebGL2. Building does not open a window. The source map and static assets are
 published into `build/site`.
 
+The homepage presents readable code, recorded native/Python benchmark graphs,
+and a rendered OpenGL/DynLex comparison above the vocabulary and Studio demos.
+`/challenges/` contains River and Farm, including browser/account progress.
+`/source/` exposes the actual build's homepage, styles, benchmark data, rendering
+patterns and challenge declaration in editable DynLex source panes. Hover and
+F12 inspect definitions; Save edited file downloads the active buffer. Changes
+are local to that editor until saved into a checkout, rebuilt and deployed.
+The build publishes the complete DynLex source snapshot as
+`assets/website-sources.json`; the source viewer uses it for imports as well as
+its editable entry files.
+
 `/libraries/` provides searchable library cards, documentation links and pinned
 SDK downloads. Its DynLex metadata and `/libraries/index.json` are generated from
 the same dependency packages. Search and download behavior live in `site/libraries/`.
@@ -64,7 +75,7 @@ explicit; production builds never read a sibling checkout.
 
 Browser tests run muted in private Xvfb sessions. `DYNLEX_TEST_GRAPHICS` selects
 `webgpu`, `webgl-no-adapter` or `webgl-no-api`; `DYNLEX_SITE_SCENARIO` selects
-`general`, `project`, `libraries`, `farm`, `river-inspection` or `river`. Native cross-checks can use an
+`homepage`, `source`, `general`, `project`, `libraries`, `farm`, `river-inspection` or `river`. Native cross-checks can use an
 installed compiler executable supplied through `DYNLEX_COMPILER`; normal builds
 and tests use the pinned browser compiler.
 Delivery verification additionally requires nginx (`DYNLEX_NGINX` may point to an

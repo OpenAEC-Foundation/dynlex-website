@@ -246,7 +246,7 @@ try {
     }
   ` });
   await command('Emulation.setDeviceMetricsOverride', resumeOnly?{width:390,height:844,deviceScaleFactor:2,mobile:true}:{width:1280,height:900,deviceScaleFactor:1,mobile:false});
-  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${resumeOnly?'#challenges':''}` });
+  await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/challenges/` });
   await waitFor('window.siteProbe?.paints > 2');
   await waitFor('window.siteProbe.pictures.includes("assets/games/river/painted-river.webp")');
   await pause(1800);
@@ -258,7 +258,7 @@ try {
   await capture(resumeOnly?'river-resume-start':'desktop');
   console.log(JSON.stringify(await evaluate('({title:document.title,api:window.siteProbe.api,paints:window.siteProbe.paints})')));
   if(graphicsMode !== 'system') assert.equal(await evaluate('window.siteProbe.api'),graphicsMode === 'webgpu' ? 'webgpu' : 'webgl2');
-  const {click,clickText,textVisible,revealText,wheel}=canvasControls({command,evaluate,capture});
+  const {click,clickText,clickNavigation,textVisible,revealText,wheel}=canvasControls({command,evaluate,capture});
   const key = async (code,key,number,modifiers=0) => {
     await command('Input.dispatchKeyEvent',{type:'keyDown',code,key,windowsVirtualKeyCode:number,modifiers});
     await command('Input.dispatchKeyEvent',{type:'keyUp',code,key,windowsVirtualKeyCode:number,modifiers});
@@ -267,7 +267,7 @@ try {
   const plan = source.slice(source.indexOf('\n')+1).trimStart();
   let saved;
   if(!resumeOnly) {
-  await click(800,22); await pause(800);
+  await pause(800);
   await clickText('Open the river challenge →');
   await waitFor('window.siteProbe.pictures.length >= 10');
   await waitFor('window.siteProbe.decoded === 7 && window.siteProbe.contexts[0].state === "running"');

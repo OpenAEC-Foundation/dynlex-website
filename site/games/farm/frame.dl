@@ -5,7 +5,7 @@ to [advance the website Farm in] {a pointer to website state:state}:
     if session's document = (0 as a pointer to website farm document):
         return nothing
     set visible to false
-    if (state's route = "/index.html") and ((the value of "Challenge views" in (state's view's instance)) = 2):
+    if (state's route = "/challenges/index.html") and ((the value of "Challenge views" in (state's view's instance)) = 2):
         set canvas to the UI layout labeled "Farm scene" in (state's view's layout)
         if canvas != (0 as a pointer to UI layout):
             set visible to ((canvas's painted bounds' y + canvas's painted bounds' height) > 0.0) and (canvas's painted bounds' y < state's view's height)

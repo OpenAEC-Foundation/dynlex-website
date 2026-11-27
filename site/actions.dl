@@ -7,10 +7,17 @@ import games/river/controller.dl
 import games/farm/controller.dl
 import account/controller.dl
 import libraries/controller.dl
+import home/source.dl
 
 to follow website link {a pointer to UI instance:instance}:
     set state to the website state in instance
     set destination to (the UI value for (instance's event target) in instance)'s destination
+    if destination = "action:save-site-source":
+        save website inspection source in state
+        return nothing
+    if destination = "action:load-site-source":
+        load website inspection source in state
+        return nothing
     if follow website library action destination in state:
         return nothing
     if follow Studio action destination in state:

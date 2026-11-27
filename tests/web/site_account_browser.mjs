@@ -62,10 +62,10 @@ try {
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await command('Page.addScriptToEvaluateOnNewDocument',{source:await fs.readFile(new URL('./fixtures/ui-text-probe.js',import.meta.url),'utf8')});
   await command('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('dynlex.games.guest',${JSON.stringify(guest)});`});
-  await navigate('/#challenges');
+  await navigate('/challenges/');
   await waitFor(visible('Sign in with Google'),'the DynLex account controls');
   await capture('signed-out');
-  await clickText('IDE ↗',true);
+  await clickText('Studio',true);
   await waitFor(visible('import lib/std.dl'),'the IDE starter');
   assert.equal(await evaluate('new URL(document.querySelector("link[rel=icon]").href).pathname'),'/assets/branding/dynlex-icon.svg');
   await edit('import lib/std.dl','unsaved IDE browser draft');
@@ -101,7 +101,7 @@ try {
   assert.equal(await evaluate('localStorage.getItem("dynlex.games.profile")'),'guest');
   assert.equal(await evaluate('localStorage.getItem("dynlex.games.guest")'),guest);
   await clickText('guest browser plan');
-  await clickText('IDE ↗',true);
+  await clickText('Studio',true);
   await waitFor(visible('unsaved IDE browser draft'),'the preserved IDE draft');
   assert.equal(runtimeExceptions.length,0,JSON.stringify(runtimeExceptions));
   assert.equal(consoleErrors.length,0,JSON.stringify(consoleErrors));

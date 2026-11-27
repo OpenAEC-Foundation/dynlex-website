@@ -1,0 +1,65 @@
+import ../../site/home/source.dl
+import ../../site/pages/source.dl
+import ../../site/packages/dynlex-ui/platform/browser/requests.dl
+import ../../site/packages/dynlex-ui/ui/document_layout.dl
+
+document source fixture:
+    source page
+
+to wake the source fixture {a pointer to UI view:view}:
+    ignore view
+
+set instance to an instance of source fixture
+set driver to a new UI driver
+set driver's wake to (the function named "wake the source fixture $") as a pointer
+set view to a new UI view
+set view's driver to the address of driver
+set view's instance to the address of instance
+set state to a new website state
+set state's view to the address of view
+set state's services to the browser UI service provider
+set instance's state to (the address of state) as a pointer
+set view's layout to a document UI layout for (instance's description) inside (instance's description)
+set state's language to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+show page "/source/index.html" in (the address of instance)
+load website inspection source in (the address of state)
+load website inspection source in (the address of state)
+require condition (state's requests' next = (0 as a pointer to website request)) reporting "Repeated source navigation loaded the snapshot twice"
+for each label in (the website source editor labels):
+    set {pending editor} to the UI source editor labeled label in (state's language)
+    require condition (pending editor's document's available = false) reporting "Inspection started analysis before its import files arrived"
+set files to a new JSON value of kind the JSON object kind
+for each path in (the website source editor paths):
+    set JSON member (JSON text path is "import lib/std.dl\nprint line 42") in files
+set response to a JSON object containing [JSON number "status" is 200.0, JSON text "text" is (the compact JSON form of files)]
+receive website inspection source response in (the address of state)
+free response
+free files
+require condition ((state's source loaded) and (state's source loading = false)) reporting "A loaded snapshot did not finish its loading state"
+for each label in (the website source editor labels):
+    set {loaded editor} to the UI source editor labeled label in (state's language)
+    require condition (loaded editor's document's available) reporting "Loaded inspection source is unavailable for analysis"
+set editor to the UI source editor labeled "Homepage declaration" in (state's language)
+require condition (editor's document's filename = "site/pages/home.dl") reporting "Source inspection used a made-up example filename"
+require condition (editor's document's project's files has JSON member named "site/home/rendering.dl") reporting "Definition inspection lost the rest of the project"
+require condition (editor's document's project's files lacks JSON member named "site/pages/home.dl") reporting "The editable entry is duplicated among its imports"
+set the text of "Homepage declaration" in (the address of instance) to "import lib/std.dl\nprint line 99"
+save website inspection source in (the address of state)
+set packaged to the UI source files of (editor's document's project) with main source (editor's document's source)
+require condition ((the JSON text named "site/pages/home.dl" in packaged) = "import lib/std.dl\nprint line 99") reporting "Language analysis packaged the original file instead of its editable buffer"
+require condition (packaged's length = 5) reporting "Language analysis duplicated or discarded an inspection file"
+free packaged
+set response to a JSON object containing [JSON number "status" is 503.0]
+receive website inspection source response in (the address of state)
+free response
+require condition ((the UI value for (the control labeled "Source inspection status" in (the address of instance)) in (the address of instance))'s text = "An error occurred. Check the log.") reporting "Source loading exposed error details"
+require condition (editor's document's source = "import lib/std.dl\nprint line 99") reporting "A failed source request discarded edits"
+set pending to state's requests
+loop while pending != (0 as a pointer to website request):
+    set next to pending's next
+    deallocate pending
+    set pending to next
+free UI source workspace (state's language)
+release UI layout (view's layout)
+close the address of instance
+print line "Website inspection loads actual project files, saves edits and retains them after a failed reload."

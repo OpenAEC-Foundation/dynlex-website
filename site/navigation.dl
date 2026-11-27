@@ -3,6 +3,7 @@ import packages/dynlex-ide/studio/entry.dl
 import games/farm/controller.dl
 import packages/dynlex-ide/studio/theme.dl
 import games/river/inspection/controller.dl
+import home/source.dl
 
 # Resolve anchors from retained layout coordinates, including their parent regions.
 to get the top of {a pointer to UI layout:target} inside {a pointer to UI layout:layout} below {floating-point number:origin}:
@@ -22,7 +23,7 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
         set path to path + "index.html"
     if (state's route = "/river-character-sheet.html") and (path != state's route):
         leave website river inspection the address of (state's river inspection)
-    if path != "/index.html":
+    if path != "/challenges/index.html":
         leave website Farm in state
     set pages to the site's pages
     set index to 0
@@ -39,6 +40,8 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
     show page (selected's path) in (state's view's instance)
     request "document" containing (a JSON object containing [JSON text "action" is "metadata", JSON text "title" is (selected's title), JSON text "description" is (selected's description), JSON text "path" is (selected's path)]) for purpose 0 indexed 0 in state
     set view to state's view
+    if (path = "/source/index.html") and ((the JSON text named "hash" in location) = "drawing"):
+        set the value of "Site files" in (view's instance) to 3
     apply website appearance for path in state
     reflow the UI document in view
     set fragment to the JSON text named "hash" in location
@@ -53,6 +56,9 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
         set view's layout's scroll target to 0.0
     set state's route to path
     set state's fragment to fragment
+    if path = "/source/index.html":
+        if state's source loaded = false:
+            load website inspection source in state
     if path = "/river-character-sheet.html":
         open website river inspection the address of (state's river inspection)
     if path = "/ide/index.html":

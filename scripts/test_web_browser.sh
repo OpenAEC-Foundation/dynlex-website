@@ -25,7 +25,7 @@ if [[ -z "${DYNLEX_BROWSER_TEST_ENTRY:-}" ]]; then
     scenarios=(general project libraries farm river-inspection river)
     if [[ -n "${DYNLEX_SITE_SCENARIO:-}" ]]; then
         case "$DYNLEX_SITE_SCENARIO" in
-            general|project|libraries|farm|river-inspection|river) scenarios=("$DYNLEX_SITE_SCENARIO") ;;
+            source|homepage|general|project|libraries|farm|river-inspection|river) scenarios=("$DYNLEX_SITE_SCENARIO") ;;
             *) echo "Unknown website scenario: $DYNLEX_SITE_SCENARIO"; exit 1 ;;
         esac
     fi

@@ -3,12 +3,13 @@ import site_fixture.dl
 import ../../site/pages/river_characters.dl
 import ../../site/packages/dynlex-ui/testing/driver.dl
 
-the site's pages means: [home page, IDE page, river character page]
+the site's pages means: [home page, challenges page, IDE page, river character page]
 
 document startup fixture:
     code:
         use UI palette (the website colors for false) in this window
     home page
+    challenges page
     IDE page
     river character page
 
