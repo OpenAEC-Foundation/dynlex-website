@@ -215,6 +215,8 @@ export async function verifySourceFixes({command,evaluate,waitFor,key,capture,so
   await evaluate('window.siteProbe.diagnostics=[]');
   await key('Enter','Enter',13);
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(fixed)}`);
+  // A single-line repair remains a draft until the caret leaves that line.
+  await key('ArrowDown','ArrowDown',40);
   await waitFor(`window.siteProbe.diagnostics.some(item=>item.uri===${JSON.stringify(uri)} && item.diagnostics.length===0)`);
   await key('KeyZ','z',90,2);
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(program)}`);
