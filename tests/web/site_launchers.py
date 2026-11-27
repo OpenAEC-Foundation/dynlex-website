@@ -55,7 +55,7 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
     def test_default_runs_all_scenarios_and_backends_in_private_displays(self):
         result, calls = self.run_launcher()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 18)
+        self.assertEqual(len(calls), 24)
         actual = set()
         for call in calls:
             self.assertEqual(call['background'], '1')
@@ -67,7 +67,7 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
             self.assertTrue(call['args'][5].endswith('site with spaces'))
             actual.add((call['scenario'], call['args'][6]))
         self.assertEqual(actual, {(scenario, mode) for scenario in
-                         ['general', 'project', 'libraries', 'farm', 'river-inspection', 'river'] for mode in
+                         ['general', 'project', 'debugger', 'studio-layout', 'libraries', 'farm', 'river-inspection', 'river'] for mode in
                          ['webgpu', 'webgl-no-adapter', 'webgl-no-api']})
 
     def test_farm_can_be_selected_without_running_other_scenarios(self):
@@ -82,6 +82,13 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Unknown website scenario: missing', result.stdout)
         self.assertEqual(calls, [])
+
+    def test_editor_context_can_be_checked_independently(self):
+        result, calls = self.run_launcher(DYNLEX_SITE_SCENARIO='editor-context', DYNLEX_TEST_GRAPHICS='webgl-no-api')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]['scenario'], 'editor-context')
+        self.assertEqual(calls[0]['args'][6], 'webgl-no-api')
 
 
 if __name__ == '__main__':

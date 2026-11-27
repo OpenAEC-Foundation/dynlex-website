@@ -1,5 +1,6 @@
 // Exercise the project through rendered controls and ordinary keyboard/pointer input.
 import assert from 'node:assert/strict';
+import {studioMenu,studioToolbar,sourceToolbar,sourceContextDefinition} from './studio_controls.mjs';
 
 export async function verifyStudioProject({command,evaluate,waitFor,controls,capture,origin}) {
   const {click,clickText,key}=controls;
@@ -18,7 +19,7 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
     await clickText('keep.dl');
     await waitFor(`document.querySelector('textarea').value===${JSON.stringify(preservedSource)}`);
     assert.equal(await evaluate("document.querySelector('textarea').readOnly"),false);
-    await clickText('Main file');
+    await sourceToolbar({controls,command,evaluate,waitFor},preservedPath,'Main file');
   };
   await visitPreserved();
   const replace=async text=>{
@@ -27,10 +28,7 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
     await waitFor(`document.querySelector('textarea').value===${JSON.stringify(text)}`);
   };
   const editPath=async (oldPath,path)=>{
-    await clickText('File path');
-    const field=await evaluate(`window.colorProbe.filter(item=>item.text.trim()===${JSON.stringify(oldPath)} && item.y>window.colorProbe.find(item=>item.text.trim()==='File path').y).at(0)`);
-    assert(field,'The file path input must be visible below its label');
-    await click(field.x,field.y);
+    await waitFor(`document.activeElement===document.querySelector('textarea') && document.querySelector('textarea').value===${JSON.stringify(oldPath)}`);
     await replace(path);
   };
   const ctrlClick=async token=>{
@@ -40,17 +38,24 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   };
   const helper='tools/math/double.dl',renamed='tools/math/twice.dl';
   const contents='{number} doubled means: @intrinsic("add", number, number)';
-  await editPath('main.dl',helper);
-  await clickText('New file');
+  await studioMenu(controls,'File','New file');
+  await editPath('',helper);
+  await key('Enter','Enter',13);
   await waitFor("document.querySelector('textarea').value===''");
   await replace(contents);
+  await studioMenu(controls,'File','Rename file');
   await editPath(helper,renamed);
-  await clickText('Rename file');
-  await clickText('Main file');
+  await key('Enter','Enter',13);
+  await waitFor(`window.colorProbe.some(item=>item.text.trim()===${JSON.stringify(renamed)})`);
+  await sourceToolbar({controls,command,evaluate,waitFor},renamed,'Main file');
   const program='import std.dl\nimport '+renamed+'\nprint line (21 doubled)';
   await replace(program);
-  await clickText('Run program ▶');
+  await studioToolbar({controls,evaluate},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="42")');
+  await studioMenu(controls,'Run','Copy output');
+  await waitFor('window.siteProbe.copiedText==="42\\n"');
+  await studioMenu(controls,'Run','Clear output');
+  await waitFor('!window.colorProbe.some(item=>item.text.trim()==="42")');
   await ctrlClick('std.dl');
   await waitFor('window.siteProbe.visible.includes("std.dl · Read only")');
   await key('ArrowLeft','ArrowLeft',37,1);
@@ -69,34 +74,34 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   await clickText('twice.dl');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(contents)}`);
   await capture('nested-project-file');
-  await clickText('Main file');
+  await sourceToolbar({controls,command,evaluate,waitFor},renamed,'Main file');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(program)}`);
   await key('End','End',35,2);
   for(let i=0;i<3;i++) await key('ArrowLeft','ArrowLeft',37);
-  await clickText('Definition');
+  await sourceContextDefinition({controls,command,waitFor},'doubled');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(contents)}`);
   await key('ArrowLeft','ArrowLeft',37,1);
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(program)}`);
   await key('Home','Home',36,2);
   await ctrlClick('doubled');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(contents)}`);
+  await studioMenu(controls,'File','Delete file');
   await clickText('Delete file');
-  await clickText('Confirm delete');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(program)}`);
   await clickText('▸ Libraries');
   await clickText('▸ lib');
   await clickText('array.dl');
   await waitFor('window.siteProbe.visible.includes("array.dl · Read only")');
-  await clickText('＋ Add Library');
+  await clickText('Add library');
   await controls.revealText('DynLex UI — OpenAEC-Foundation');
   await clickText('Add selected library');
   const saved='JSON.parse(localStorage.getItem("dynlex-studio-program-project"))';
   await waitFor(`${saved}?.dependencies?.lock?.dependencies?.ui==='dynlex-ui'`);
   await clickText('Close library picker');
-  await clickText('Main file');
-  const libraryProgram='import lib/filesystem.dl\nimport ui/colors.dl\nset ink to UI ink 12 34 56\nprint line ink\'s red\nread the file at ".dynlex/packages/dynlex-ui/assets/fonts/LICENSE-NotoFonts" and set reading to it\nignore @intrinsic("variadic call", "libc", "printf", an integer, 1, "%d\\n", reading succeeded)';
+  await sourceToolbar({controls,command,evaluate,waitFor},'array.dl · Read only','Main file');
+  const libraryProgram='import lib/filesystem.dl\nimport ui/colors.dl\nignore (the UI intersection of (UI box at 0 0 sized 10 10) and (UI box at 2 2 sized 10 10))\nset ink to UI ink 12 34 56\nprint line ink\'s red\nread the file at ".dynlex/packages/dynlex-ui/assets/fonts/LICENSE-NotoFonts" and set reading to it\nignore @intrinsic("variadic call", "libc", "printf", an integer, 1, "%d\\n", reading succeeded)';
   await replace(libraryProgram);
-  await clickText('Run program ▶');
+  await studioToolbar({controls,evaluate},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="12")');
   await waitFor('window.siteProbe.programOutput.endsWith("12\\n1\\n")');
   await capture('project-library-installed');
@@ -105,14 +110,24 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   await waitFor('window.siteProbe?.visible.includes("main.dl")');
   await waitFor(`${saved}.dependencies.lock.packages['dynlex-ui'].contentHash===${JSON.stringify(locked)}`);
   await waitFor('window.siteProbe.projectWrites.length>=2');
-  await clickText('Run program ▶');
+  await studioToolbar({controls,evaluate},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="12")');
   const writes=await evaluate('window.siteProbe.projectWrites.length');
-  await clickText('Update library');
+  await studioMenu(controls,'Actions','Update library');
   await waitFor(`window.siteProbe.projectWrites.length>${writes}`);
   assert.equal(await evaluate(`${saved}.dependencies.lock.packages['dynlex-ui'].contentHash`),locked);
-  await clickText('Remove library');
+  await studioToolbar({controls,evaluate},'Debug');
+  await waitFor('window.siteProbe.debugEvents.some(event=>event.type==="program-paused")');
+  await key('F11','F11',122);
+  await waitFor('window.siteProbe.debugEvents.filter(event=>event.type==="program-paused").at(-1)?.frames[0].uri.includes("/.dynlex/packages/dynlex-ui/ui/geometry.dl")');
+  await waitFor('document.querySelector("textarea")?.readOnly && window.colorProbe.some(item=>item.text.trim()==="geometry.dl · Read only")');
+  await capture('debugger-library-source');
+  await sourceToolbar({controls,command,evaluate,waitFor},'geometry.dl · Read only','Main file');
+  await waitFor(`document.querySelector('textarea').value===${JSON.stringify(libraryProgram)}`);
+  await studioMenu(controls,'View','Files');
+  await studioMenu(controls,'Actions','Remove library');
   await waitFor(`Object.keys(${saved}.dependencies.lock.packages).length===0`);
+  await waitFor('window.siteProbe.visible.includes("Stopped.") && !window.siteProbe.visible.includes("Continue")');
   await clickText('import ui/colors.dl');
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(libraryProgram)} && !document.querySelector('textarea').readOnly`);
   await key('Home','Home',36,2);

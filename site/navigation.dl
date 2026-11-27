@@ -43,6 +43,9 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
     if (path = "/source/index.html") and ((the JSON text named "hash" in location) = "drawing"):
         set the value of "Site files" in (view's instance) to 3
     apply website appearance for path in state
+    set chrome to ((-1) if path = "/ide/index.html", else 0)
+    set the value of "Site navigation visibility" in (view's instance) to chrome
+    set the value of "Site footer visibility" in (view's instance) to chrome
     reflow the UI document in view
     set fragment to the JSON text named "hash" in location
     if fragment's length > 0:

@@ -15,17 +15,18 @@ document dynlex website using page appearance:
     code:
         use UI palette (the website colors for false) in this window
         set the value of "Studio appearance notice" in this window to -1
-    region "Site header" using header appearance:
-        region "Navigation" using header content appearance:
-            link "DynLex" to "/index.html" using brand appearance
-            region "Main navigation" using navigation appearance:
-                link "Speed" to "/index.html#performance" using navigation link appearance
-                link "Challenges" to "/challenges/index.html" using navigation link appearance
-                link "Language" to "/index.html#language" using navigation link appearance
-                link "Studio" to "/ide/index.html" using navigation link appearance
-                link "Libraries" to "/libraries/index.html" using navigation link appearance
-                link "Docs" to "/wiki/index.html" using navigation link appearance
-                link "Download" to "/download.html" using navigation link appearance
+    view group "Site navigation visibility" using header appearance:
+        region "Site header" using header appearance:
+            region "Navigation" using header content appearance:
+                link "DynLex" to "/index.html" using brand appearance
+                region "Main navigation" using navigation appearance:
+                    link "Speed" to "/index.html#performance" using navigation link appearance
+                    link "Challenges" to "/challenges/index.html" using navigation link appearance
+                    link "Language" to "/index.html#language" using navigation link appearance
+                    link "Studio" to "/ide/index.html" using navigation link appearance
+                    link "Libraries" to "/libraries/index.html" using navigation link appearance
+                    link "Docs" to "/wiki/index.html" using navigation link appearance
+                    link "Download" to "/download.html" using navigation link appearance
     home page
     challenges page
     source page
@@ -45,10 +46,11 @@ document dynlex website using page appearance:
     documentation sections loop page
     documentation sections match page
     documentation terms page
-    region "Site footer" using footer appearance:
-        paragraph "Human words. Machine speed." using heading appearance
-        region "Footer links" using cards appearance:
-            link "Compiler source" to "https://github.com/OpenAEC-Foundation/dynlex" using navigation link appearance
-            link "OpenAEC Foundation" to "https://openaec.org" using navigation link appearance
-            link "Inspect this site" to "/source/index.html" using navigation link appearance
-            link "Asset attributions" to "/wiki/attributions.html" using navigation link appearance
+    view group "Site footer visibility" using no UI appearance:
+        region "Site footer" using footer appearance:
+            paragraph "Human words. Machine speed." using heading appearance
+            region "Footer links" using cards appearance:
+                link "Compiler source" to "https://github.com/OpenAEC-Foundation/dynlex" using navigation link appearance
+                link "OpenAEC Foundation" to "https://openaec.org" using navigation link appearance
+                link "Inspect this site" to "/source/index.html" using navigation link appearance
+                link "Asset attributions" to "/wiki/attributions.html" using navigation link appearance

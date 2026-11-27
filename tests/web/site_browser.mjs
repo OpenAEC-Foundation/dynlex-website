@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import {verifySourceLineCommit} from './source_commit_checks.mjs';
+import {verifyStudioDebugger} from './studio_debugger_checks.mjs';
+import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs';
+import {studioMenu} from './studio_controls.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
+import {verifyContextualEditorActions,verifyDebugLibrarySource} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
 import {browserRelease as release} from './release_fixture.mjs';
 import {compilerPath} from '../../scripts/dependencies.mjs';
@@ -20,6 +25,7 @@ import {verifyIdeTheme} from './site_theme_checks.mjs';
 import {verifyRiverInspection} from './site_river_inspection_checks.mjs';
 import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome} from './site_home_interaction_checks.mjs';
 import {verifyHomepageStory,verifyWebsiteSource} from './site_homepage_story_checks.mjs';
+import {verifyContextLoss} from './site_context_loss_checks.mjs';
 
 const directory = path.resolve(process.argv[2] || 'build/site');
 const graphicsMode = process.argv[3] || 'system';
@@ -126,7 +132,7 @@ try {
     }
     const screenshot = await command('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(`.cache/site-failed-${graphicsMode}.png`, Buffer.from(screenshot.data, 'base64'));
-    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.language.slice(-30),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value})')}\n${stderr}`);
+    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value})')}\n${stderr}`);
   };
   await command('Runtime.enable'); await command('Page.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'deny' });
@@ -152,9 +158,10 @@ try {
   });
   await command('Page.addScriptToEvaluateOnNewDocument', { source: await fs.readFile(new URL('./fixtures/ui-color-probe.js', import.meta.url), 'utf8') });
   await command('Page.addScriptToEvaluateOnNewDocument', { source: `
-    window.siteProbe = { paints: 0, api: '', texts: [], visible: [], diagnostics: [], completions: [], compilations: [], builds: [], downloads: [], programOutput: '', pictures: [], farmDraws: [], farmFrames: [], farmTimings: [], glDraws: 0, farmClouds: [], farmWeather: [], farmMeshUploads: 0, nonPrintingBudgetPrograms: 0, heroFrames: 0, riverTitle: null };
+    window.siteProbe = { debugEvents: [], paints: 0, api: '', texts: [], visible: [], diagnostics: [], completions: [], compilations: [], builds: [], downloads: [], programOutput: '', pictures: [], farmDraws: [], farmFrames: [], farmTimings: [], glDraws: 0, farmClouds: [], farmWeather: [], farmMeshUploads: 0, nonPrintingBudgetPrograms: 0, heroFrames: 0, riverTitle: null };
     window.siteProbe.projectWrites = [];
-    window.siteProbe.language = [];
+    window.siteProbe.languageMessages = [];
+    window.siteProbe.languageReplies = [];
     const storeProject = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key,value) {
       const result = storeProject.call(this,key,value);
@@ -183,8 +190,16 @@ try {
     WebAssembly.instantiate = function(bytes, imports, ...args) {
       const env = imports?.env;
       if (env?.ui_text_mask) {
+        window.siteProbe.applicationInstances=(window.siteProbe.applicationInstances??0)+1;
+        const present=env.ui_present;
+        env.ui_present=(...args)=>{const result=present(...args);window.siteProbe.presentations=(window.siteProbe.presentations??0)+1;return result;};
         const begin = env.ui_begin, mask = env.ui_text_mask;
         const decoder = new TextDecoder();
+        const copy = env.ui_copy;
+        env.ui_copy = (pointer,count) => {
+          window.siteProbe.copiedText=decoder.decode(new Uint8Array(env.__linear_memory.buffer,pointer,count));
+          return copy(pointer,count);
+        };
         const registered = ${JSON.stringify(fonts)}, openFont = env.ui_open_font, faces = new Map();
         env.ui_open_font = (surface, pointer, size, ...args) => {
           const resource = openFont(surface, pointer, size, ...args);
@@ -194,7 +209,7 @@ try {
           faces.set(resource, { index, size, weight: registered[index].weight });
           return resource;
         };
-        const farm = new Set(), textures = new Set(), draws = env.ui_shader_draws, frame = env.ui_shader_frame;
+        const farm = new Set(), textures = new Set(), previews = new Set(), draws = env.ui_shader_draws, frame = env.ui_shader_frame;
         const triangles = env.ui_triangles;
         const vertexBuffer=env.ui_shader_vertex_buffer,uniform=env.ui_shader_uniform;
         env.ui_shader_vertex_buffer=(surface,shader,pass,slot,pointer,count)=>{
@@ -220,20 +235,25 @@ try {
           const texture = frame(surface,shader,width,height);
           if (farm.has(shader)) { textures.add(texture); window.siteProbe.farmFrames.push({shader,width,height}); }
           else if (location.pathname === '/' || location.pathname === '/index.html') window.siteProbe.heroFrames++;
+          else if (location.pathname.startsWith('/ide/')) previews.add(texture);
           return texture;
         };
         env.ui_triangles = (surface,pointer,count,texture,x,y,width,height) => {
-          if (textures.has(texture) && count > 0) {
+          if ((textures.has(texture) || previews.has(texture)) && count > 0) {
             const vertices = new Float32Array(env.__linear_memory.buffer,pointer,count * 8);
             let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
             for(let index=0;index<vertices.length;index+=8) {
               left=Math.min(left,vertices[index]);right=Math.max(right,vertices[index]);
               top=Math.min(top,vertices[index+1]);bottom=Math.max(bottom,vertices[index+1]);
             }
-            window.siteProbe.farmViewport={x:left,y:top,width:right-left,height:bottom-top};
+            if (textures.has(texture)) window.siteProbe.farmViewport={x:left,y:top,width:right-left,height:bottom-top};
             left=Math.max(left,x,0);right=Math.min(right,x+width,innerWidth);
             top=Math.max(top,y,0);bottom=Math.min(bottom,y+height,innerHeight);
-            if(right>left && bottom>top) window.siteProbe.farmBounds={x:left,y:top,width:right-left,height:bottom-top};
+            if(right>left && bottom>top) {
+              const bounds={x:left,y:top,width:right-left,height:bottom-top};
+              if (textures.has(texture)) window.siteProbe.farmBounds=bounds;
+              else window.siteProbe.previewBounds=bounds;
+            }
           }
           return triangles(surface,pointer,count,texture,x,y,width,height);
         };
@@ -245,6 +265,7 @@ try {
         env.ui_begin = (...args) => {
           window.siteProbe.visible = [];
           window.siteProbe.farmBounds = null;
+          window.siteProbe.previewBounds = null;
           return begin(...args);
         };
         env.ui_text_mask = (font, pointer, count, ...args) => {
@@ -282,8 +303,15 @@ try {
     const BrowserWorker = window.Worker;
     window.Worker = class extends BrowserWorker {
       postMessage(message, ...args) {
-        window.siteProbe.language.push({direction:'sent',type:message.type,method:message.payload?.message?.method,
-          uri:message.payload?.message?.params?.textDocument?.uri});
+        if(message.type==='language' && message.payload.message) {
+          const request=structuredClone(message.payload.message);
+          window.siteProbe.languageMessages.push(request);
+          this.languageRequests.set(message.id,request);
+        }
+        if(message.type==='language' && message.payload.message.method==='dynlex/readDocument' && window.siteProbe.holdSourceReply)
+          this.delayedSources.add(message.id);
+        if(message.type==='debug' && message.payload.command==='variables' && window.siteProbe.holdInspectorReply)
+          this.delayedInspections.add(message.id);
         if (message.type === 'compile') window.siteProbe.compilations.push(message.payload.entry);
         // A traced loop reaches the output cap first. Compile this synthetic
         // non-printing program without tracing to exercise the real UI deadline.
@@ -295,8 +323,29 @@ try {
       }
       constructor(...args) {
         super(...args);
-        this.addEventListener('message', ({ data }) => {
-          window.siteProbe.language.push({direction:'received',type:data.type,keys:Object.keys(data),messages:Array.isArray(data.result)?data.result.map(message=>({method:message.method,id:message.id,error:message.error})):undefined});
+        this.languageRequests=new Map();
+        this.delayedInspections=new Set();
+        this.delayedSources=new Set();
+        this.addEventListener('message', event => {
+          const {data}=event;
+          if(this.languageRequests.has(data.id)) {
+            window.siteProbe.languageReplies.push({request:this.languageRequests.get(data.id),response:data.result});
+            this.languageRequests.delete(data.id);
+          }
+          if(this.delayedSources.delete(data.id)) {
+            event.stopImmediatePropagation();
+            window.siteProbe.delayedSources=(window.siteProbe.delayedSources??0)+1;
+            setTimeout(()=>this.dispatchEvent(new MessageEvent('message',{data})),500);
+            return;
+          }
+          if(this.delayedInspections.delete(data.id)) {
+            event.stopImmediatePropagation();
+            window.siteProbe.delayedInspections=(window.siteProbe.delayedInspections??0)+1;
+            setTimeout(()=>this.dispatchEvent(new MessageEvent('message',{data})),500);
+            return;
+          }
+
+          if (data.event?.type==='program-paused' || data.event?.type==='program-resumed') window.siteProbe.debugEvents.push(data.event);
           if (data.event?.output) window.siteProbe.programOutput += data.event.output;
           if (data.result?.status !== undefined) window.siteProbe.builds.push({
             status: data.result.status, stages: Object.keys(data.result.stages || {})
@@ -374,8 +423,21 @@ try {
       assert(traceComplete,'Chrome did not finish the requested trace');
       await fs.writeFile('.cache/farm-browser-trace.json',JSON.stringify({traceEvents}));
     }
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'debugger') {
+    await verifyStudioDebugger({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'studio-layout') {
+    await command('Page.navigate',{url:(process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`)+'/ide/'});
+    await verifyStudioGeometry({command,evaluate,waitFor,controls,capture});
+    await verifyStudioShell({command,evaluate,waitFor,controls,capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'source-commit') {
+    await verifySourceLineCommit({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'editor-context') {
+    const context={command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`};
+    await verifyContextualEditorActions(context);
+    await verifyDebugLibrarySource(context);
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'project') {
     await verifyStudioProject({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
+    await verifyContextualEditorActions({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'libraries') {
     await verifyLibraryDirectory({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`,assetBase,downloadEvents});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'farm') {
@@ -396,6 +458,13 @@ try {
     await waitFor('window.siteProbe.texts.includes("64")');
     await capture('homepage-readability');
     await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
+  } else if(process.env.DYNLEX_SITE_SCENARIO==='context-recovery') {
+    await waitFor('window.siteProbe.heroFrames>0');
+    await verifyContextLoss({evaluate,waitFor,capture,graphicsMode});
+    const presentations=await evaluate('window.siteProbe.presentations');
+    await clickNavigation('Docs');
+    await waitFor('location.pathname==="/wiki/index.html" && document.title==="DynLex Wiki"');
+    await waitFor(`window.siteProbe.presentations>${presentations}`);
   } else {
   await verifyHomeShader({command,evaluate,waitFor});
   await verifyResponsiveHome({command,evaluate,waitFor,capture});
@@ -428,9 +497,11 @@ try {
   console.log('Worker checks:', await evaluate(`import('/__tests__/workers.mjs').then(module => module.verifyWorkers(new URL(${JSON.stringify(assetBase)},location.href)))`));
   await clickNavigation('Studio');
   await waitFor('location.pathname === "/ide/index.html" && document.title === "DynLex Studio"');
+  await studioMenu(controls,'View','Problems');
   await waitFor('window.siteProbe.texts.includes("No problems found.")');
+  await studioMenu(controls,'View','Files');
   await pause(500); await capture('ide');
-  await clickText('Run program ▶');
+  await studioMenu(controls,'Run','Run program');
   await waitFor('window.siteProbe.texts.includes("Hello from DynLex.")');
   await click(120,480);
   await verifySourceCompletion({command,evaluate,waitFor,key,capture,
@@ -452,11 +523,12 @@ try {
   await waitFor('window.siteProbe.visible.some(text => text.includes("とうきょう"))');
   await command('Input.insertText', { text:'東京' });
   await evaluate('window.siteProbe.programOutput = ""');
-  await clickText('Run program ▶');
+  await studioMenu(controls,'Run','Run program');
   await waitFor('window.siteProbe.programOutput.includes("東京\\n")');
   await capture('ide-executed');
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText',{text:'unrecognized instruction'});
+  await studioMenu(controls,'View','Problems');
   await waitFor('window.siteProbe.visible.map(text=>text.trim()).join(" ").includes("This pattern couldn")');
   const beforeValid = await evaluate('window.siteProbe.diagnostics.length');
   await click(120,480); await key('KeyA','a',65,2);
@@ -473,13 +545,13 @@ try {
     controls:canvasControls({command,evaluate,capture}),source:'import lib/std.dl\nprint line "😀"'});
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText',{text:'import lib/std.dl\nloop while true:\n    ignore 1'});
-  await clickText('Run program ▶'); await pause(1800); await clickText('Stop program ■');
+  await studioMenu(controls,'Run','Run program'); await pause(1800); await studioMenu(controls,'Run','Stop program');
   await waitFor('window.siteProbe.texts.includes("Stopped.")');
   await clickText('Shader');
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await capture('shader-default');
   await clickText('Program');
-  await clickNavigation('Docs');
+  await studioMenu(controls,'Help','Language reference');
   await waitFor('location.pathname === "/wiki/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/ide/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/wiki/index.html"');
@@ -524,7 +596,7 @@ try {
   await evaluate(`history.pushState(null, '', ${JSON.stringify(renamedUrl)}); dispatchEvent(new PopStateEvent('popstate'))`);
   await waitFor('window.siteProbe.texts.includes("Renamed source ran.")');
   await waitFor('window.siteProbe.diagnostics.some(result => result.uri.endsWith("/renamed.dl") && result.diagnostics.length === 0)');
-  await clickText('Save source ↓');
+  await studioMenu(controls,'File','Save source');
   await waitFor('window.siteProbe.downloads.some(item => item.name === "renamed.dl" && item.href.startsWith("blob:"))');
   await capture('ide-linked');
   await click(120,480); await key('KeyA','a',65,2);
@@ -538,7 +610,7 @@ try {
   await waitFor('window.siteProbe.diagnostics.some(result => result.uri.endsWith("/caret.dl") && result.diagnostics.length === 0)');
   await capture('ide-replaced');
   const compilations = await evaluate('window.siteProbe.compilations.length');
-  await clickNavigation('Docs'); await waitFor('location.pathname === "/wiki/index.html"');
+  await studioMenu(controls,'Help','Language reference'); await waitFor('location.pathname === "/wiki/index.html"');
   await evaluate('history.back()'); await waitFor('location.pathname === "/ide/index.html"');
   await pause(700);
   assert.equal(await evaluate('window.siteProbe.compilations.length'), compilations,
@@ -558,24 +630,27 @@ try {
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText', { text: 'import lib/std.dl\nprint line "Retained program tab"' });
   await clickText('Shader');
-  await clickText('Save source ↓');
+  await studioMenu(controls,'File','Save source');
   await waitFor('window.siteProbe.downloads.some(item => item.name === "preview.dl" && item.content !== undefined)');
   assert.equal(await evaluate('window.siteProbe.downloads.at(-1).content'), shaderSource,
     'Switching editor tabs replaced the shader source');
-  const previewImage = async () => (await command('Page.captureScreenshot', { format: 'png',
-    clip: { x: 680, y: 418, width: 528, height: 320, scale: 1 } })).data;
+  const previewImage = async () => {
+    await waitFor('window.siteProbe.previewBounds!==null');
+    const bounds=await evaluate('window.siteProbe.previewBounds');
+    return (await command('Page.captureScreenshot',{format:'png',clip:{...bounds,scale:1}})).data;
+  };
   const successfulPreview = await previewImage();
   await evaluate('window.siteProbe.texts.length = 0');
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText', { text: 'unknown shader instruction' });
-  await clickText('Recompile shader ↻');
+  await clickText('Build shader');
   await waitFor('window.siteProbe.texts.includes("Compilation failed.")');
   await capture('shader-failed-edit');
   assert.equal(await previewImage(), successfulPreview, 'A failed shader edit replaced the last successful preview');
   await evaluate('window.siteProbe.texts.length = 0');
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText', { text: shaderSource });
-  await clickText('Recompile shader ↻');
+  await clickText('Build shader');
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await clickText('Pause preview');
   await waitFor('window.siteProbe.visible.includes("Resume preview")');
@@ -593,6 +668,7 @@ try {
   await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
   assert.equal(errors.length,0,JSON.stringify(errors));
   }
+  await verifyContextLoss({evaluate,waitFor,capture,graphicsMode});
   assert.equal(errors.length,0,JSON.stringify(errors));
   console.log('Site background preview passed.');
 } finally {
