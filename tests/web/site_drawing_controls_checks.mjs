@@ -10,8 +10,10 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
   for(const width of [1280,390,320,1280]) {
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});
     await waitFor(`innerWidth===${width} && document.querySelector('canvas').width===${width}`);
+    await controls.revealText('What if graphics code reads like the thing it draws?');
+    await capture('graphics-heading-'+width);
     await controls.revealText('Inspect the drawing source');
-    await waitFor('window.siteProbe.squareVertices===60',{timeout:120000});
+    await waitFor('window.siteProbe.drawingVertices===60',{timeout:120000});
     const bar=await evaluate(header);
     assert(bar,'The drawing has no source header');
     assert.equal(bar.icons.length,5,'Navigation, Search and Run must occupy one header row');
@@ -24,11 +26,17 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
   await waitFor('window.colorProbe.some(item=>item.text.trim()==="Run drawing")');
   await controls.click(bar.file.x+60,bar.file.y+55);
   await controls.key('KeyA','a',65,2);
-  const source='drawing:\n    loop index from 0 to 3:\n        draw square index in the frame across the bounds\n';
+  const source='loop x from 0 to 3:\n    draw a square at x 12 * x y 0 with width 10 and height 10\n';
   await command('Input.insertText',{text:source});
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(source)}`);
-  await waitFor('window.siteProbe.squareVertices===18',{timeout:120000});
+  await waitFor('window.siteProbe.drawingVertices===18',{timeout:120000});
   await capture('drawing-live-three');
+  for(const [shape,vertices] of [['circle','>18'],['triangle','===9']]) {
+    await controls.key('KeyA','a',65,2);
+    await command('Input.insertText',{text:source.replace('square',shape)});
+    await waitFor('window.siteProbe.drawingVertices'+vertices,{timeout:120000});
+    await capture('drawing-live-'+shape);
+  }
   const output=await evaluate('window.siteProbe.programOutput.length');
   const current=await evaluate(header),button=current.icons.at(-1);
   await controls.click(button.x,button.y);
@@ -36,5 +44,5 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
   const completed=await evaluate('window.siteProbe.builds.length');
   await pause(1000);
   assert.equal(await evaluate('window.siteProbe.builds.length'),completed,'The drawing repeatedly compiles an unchanged draft');
-  console.log('Icon-only drawing commands share the Search row at desktop and phone widths; live editing and the Run icon execute the source.');
+  console.log('The setup-free drawing uses coordinate commands for live squares, circles and triangles; its icon controls share the Search row on desktop and phones.');
 }

@@ -243,11 +243,11 @@ try {
           return texture;
         };
         env.ui_triangles = (surface,pointer,count,texture,x,y,width,height) => {
-          if (texture===0 && count>=6 && count<=60 && count%6===0) {
+          if (texture===0 && count>=3 && count%3===0) {
             const v=new Float32Array(env.__linear_memory.buffer,pointer,count*8);
             const amber=[245,183,60].map(channel=>Math.pow((channel/255+0.055)/1.055,2.4));
             if(Array.from({length:count},(_,i)=>i*8).every(i=>amber.every((c,j)=>Math.abs(v[i+4+j]-c)<0.0001)))
-              window.siteProbe.squareVertices=count;
+              window.siteProbe.drawingVertices=count;
           }
           if ((textures.has(texture) || previews.has(texture)) && count > 0) {
             const vertices = new Float32Array(env.__linear_memory.buffer,pointer,count * 8);

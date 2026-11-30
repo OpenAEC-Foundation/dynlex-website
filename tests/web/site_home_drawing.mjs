@@ -6,8 +6,8 @@ assert.equal(output,'The drawing debounces edits, runs real geometry, retains su
 const builds=requests.filter(request=>request.service==='compiler');
 assert.equal(builds.length,3);
 assert.equal(builds[0].payload.entry,'squares.dl');
-assert(builds[0].payload.sources['squares.dl'].startsWith('import snippets/square_drawing.dl\n\n'));
-assert(builds[0].payload.sources['squares.dl'].includes('loop index from 0 to 10'));
+assert(builds[0].payload.sources['squares.dl'].startsWith('import snippets/drawing.dl\n\n'));
+assert(builds[0].payload.sources['squares.dl'].includes('loop x from 0 to 10'));
 assert.equal(builds[0].payload.target,'cpu');
 assert.equal(requests.filter(request=>request.service==='program').length,1);
 assert(cancelled.some(id=>requests[id-1].service==='compiler'),'Stop did not cancel the active drawing compilation');

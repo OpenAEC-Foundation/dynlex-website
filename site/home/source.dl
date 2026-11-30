@@ -2,7 +2,7 @@ import ../state.dl
 import ../packages/dynlex-ide/studio/configuration.dl
 
 the website source editor labels means: ["Homepage declaration", "Homepage styles", "Homepage benchmark data", "Homepage drawing", "Challenges declaration"]
-the website source editor paths means: ["site/pages/home.dl", "site/home/appearance.dl", "site/home/benchmarks.dl", "site/snippets/square_drawing.dl", "site/pages/challenges.dl"]
+the website source editor paths means: ["site/pages/home.dl", "site/home/appearance.dl", "site/home/benchmarks.dl", "site/snippets/drawing.dl", "site/pages/challenges.dl"]
 
 to load website inspection source in {a pointer to website state:state}:
     if state's source loading = false:

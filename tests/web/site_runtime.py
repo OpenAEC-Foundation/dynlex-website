@@ -114,6 +114,7 @@ def main():
     cases.append('site_debugger')
     cases.append('site_run_controls')
     cases.append('site_drawing_program')
+    cases.append('site_drawing_shapes')
     cases.append('site_home_drawing')
     cases.append('site_startup')
     cases.append('site_theme_controller')

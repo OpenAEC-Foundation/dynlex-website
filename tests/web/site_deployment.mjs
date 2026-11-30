@@ -29,7 +29,7 @@ try {
   assert(pages.some(page=>page.path==='/source/index.html'),'Website inspection has no release shell');
   const projectSnapshot=JSON.parse(await readFile(path.join(directory,'assets/website-project.json'),'utf8'));
   const snapshot=projectSnapshot.files;
-  for(const name of ['site/pages/home.dl','site/home/appearance.dl','site/home/benchmarks.dl','site/snippets/square_drawing.dl','site/pages/challenges.dl','site/libraries/catalog.dl']) {
+  for(const name of ['site/pages/home.dl','site/home/appearance.dl','site/home/benchmarks.dl','site/snippets/drawing.dl','site/pages/challenges.dl','site/libraries/catalog.dl']) {
     const source=name==='site/libraries/catalog.dl'?null:await readFile(path.join(root,name),'utf8');
     if(source!==null) {
       assert.equal(snapshot[name],source,`The inspectable source for ${name} differs from the build`);

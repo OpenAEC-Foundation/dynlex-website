@@ -1,5 +1,4 @@
-import ../../site/snippets/square_drawing.dl
+import ../../site/snippets/drawing.dl
 
-drawing:
-    loop index from 0 to 10:
-        draw square index in the frame across the bounds
+loop x from 0 to 10:
+    draw a square at x 12 * x y 0 with width 10 and height 10

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {recordWebsiteProgram} from './recording_runtime.mjs';
+const result=await recordWebsiteProgram(process.argv[2],{allocationLimit:4*1024*1024});
+const drawing=JSON.parse(result.output);
+assert.equal(drawing.width,120);
+assert.equal(drawing.height,16);
+assert(drawing.vertices.length>12*6,'The circle did not produce curved geometry');
+assert.deepEqual(drawing.vertices.slice(0,2),[25,5]);
+assert.deepEqual(drawing.vertices.slice(-18,-16),[45,0]);
+assert.deepEqual(drawing.vertices.slice(-12,-10),[50,10]);
+assert.deepEqual(drawing.vertices.slice(-6,-4),[40,10]);
+assert.equal(result.requests.length,0,'The automatic drawing unexpectedly needed a host UI');
+assert.equal(result.allocations.live,0,'The automatic drawing retained its recording context');
+console.log('Setup-free circle and triangle commands publish their drawing and release their context.');

@@ -32,8 +32,11 @@ paints the graphs. The drawing workbench compiles its editable DynLex source,
 records shared UI vector geometry, and displays that output. Edits rebuild after
 a short pause. Run and Stop are icons beside Search in the source header;
 Run executes immediately and Stop appears while a program is active.
-Its vocabulary and drawing setup live in `snippets/square_drawing.dl`; the SDK
+Its vocabulary and drawing setup live in `snippets/drawing.dl`; the SDK
 exports snippets relative to its root so their package imports stay consistent.
+The visible program contains only its loop and coordinate commands. Square,
+circle and triangle use the same top-left coordinates, width and height. The
+imported setup publishes the shared vector canvas when the program finishes.
 The evidence links document optimization settings and hardware. Challenges use
 `/challenges/index.html`, including their animation/input route checks.
 The full-width shader has edge arrows and an Edit command for its current source.

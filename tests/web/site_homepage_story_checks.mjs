@@ -16,7 +16,7 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-performance');
   await revealText('6.556 s');
   await capture('homepage-python-performance');
-  await revealText("Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API.");
+  await revealText('Try circle or triangle in place of square. Change the coordinates and watch it redraw.');
   await capture('homepage-graphics');
   await resize({width:390,height:844,deviceScaleFactor:2,mobile:true});
   await clickNavigation('Speed');
@@ -26,7 +26,7 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-python-phone');
   await revealText('glBegin(GL_QUADS);');
   await capture('homepage-opengl-phone');
-  await revealText("Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API.");
+  await revealText('Try circle or triangle in place of square. Change the coordinates and watch it redraw.');
   await capture('homepage-graphics-phone');
   await resize({width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await clickText('Inspect the drawing source');

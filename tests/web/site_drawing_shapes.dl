@@ -1,0 +1,4 @@
+import ../../site/snippets/drawing.dl
+
+draw a circle at x 20 y 0 with width 10 and height 10
+draw a triangle at x 40 y 0 with width 10 and height 10

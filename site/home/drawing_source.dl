@@ -1,1 +1,1 @@
-the homepage drawing source means: "drawing:\n    loop index from 0 to 10:\n        draw square index in the frame across the bounds"
+the homepage drawing source means: "loop x from 0 to 10:\n    draw a square at x 12 * x y 0 with width 10 and height 10"

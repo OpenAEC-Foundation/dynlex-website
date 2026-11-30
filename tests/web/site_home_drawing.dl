@@ -51,7 +51,7 @@ free response
 require condition (state's drawing's picture's count = 6) reporting "The compiled drawing did not replace the preview geometry"
 require condition ((the UI value for (the control labeled "Drawing status" in (the address of instance)) in (the address of instance))'s text = "") reporting "The completed drawing retained a redundant status bar"
 require condition ((the value of "Drawing execution controls" in (the address of instance)) = 0) reporting "The finished drawing retained Stop"
-set the text of "Square drawing" in (the address of instance) to "drawing:\n    loop index from 0 to 3:\n        draw square index in the frame across the bounds\n"
+set the text of "Square drawing" in (the address of instance) to "loop x from 0 to 3:\n    draw a square at x 12 * x y 0 with width 10 and height 10\n"
 run the homepage drawing in (the address of state)
 advance the homepage drawing in (the address of state)
 require condition ((state's programs + index)'s phase = 1) reporting "Synchronizing a typed draft cancelled its own Run"

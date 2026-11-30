@@ -47,7 +47,7 @@ for each label in (the website source editor labels):
     require condition (loaded editor's document's analyzed revision != loaded editor's document's revision) reporting "Cached colors incorrectly suppressed live analysis"
 set editor to the UI source editor labeled "Homepage declaration" in (state's language)
 require condition (editor's document's filename = "site/pages/home.dl") reporting "Source inspection used a made-up example filename"
-require condition (editor's document's project's files has JSON member named "site/snippets/square_drawing.dl") reporting "Definition inspection lost the rest of the project"
+require condition (editor's document's project's files has JSON member named "site/snippets/drawing.dl") reporting "Definition inspection lost the rest of the project"
 require condition (editor's document's project's files lacks JSON member named "site/pages/home.dl") reporting "The editable entry is duplicated among its imports"
 set the text of "Homepage declaration" in (the address of instance) to "import lib/std.dl\nprint line 99"
 save website inspection source in (the address of state)

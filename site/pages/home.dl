@@ -46,12 +46,12 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 link "Source, results, and compiler settings" to "https://github.com/OpenAEC-Foundation/dynlex/blob/master/tests/benchmarks/01_sum_100m.md" using homepage link appearance
 
     region "comparison" using homepage light appearance:
-        paragraph "Draw the idea.\nSkip the ceremony." using title appearance
-        paragraph "What if graphics code read like the thing it draws? The same ten squares, expressed two ways." using body appearance
+        paragraph "What if graphics code reads like the thing it draws?" using title appearance
+        paragraph "The same ten squares, expressed two ways." using body appearance
         region "OpenGL and DynLex comparison" using columns appearance:
             region "OpenGL drawing" using card appearance:
                 paragraph "OpenGL" using signal appearance
-                paragraph "glBegin(GL_QUADS);\nfor (int i = 0; i < 10; ++i) {\n    float x = i * step;\n    glVertex2f(x, y);\n    glVertex2f(x + size, y);\n    glVertex2f(x + size, y + size);\n    glVertex2f(x, y + size);\n}\nglEnd();" using homepage code text appearance
+                paragraph "glBegin(GL_QUADS);\nfor (int i = 0; i < 10; ++i) {\n    float x = 12 * i;\n    glVertex2f(x, 0);\n    glVertex2f(x + 10, 0);\n    glVertex2f(x + 10, 10);\n    glVertex2f(x, 10);\n}\nglEnd();" using homepage code text appearance
             region "DynLex drawing" using card appearance:
                 paragraph "DynLex" using signal appearance
                 region "Drawing workbench" using homepage drawing workbench appearance:
@@ -60,7 +60,7 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                     paragraph "Drawing status" containing "" using homepage drawing status appearance
                     read only text surface "Drawing diagnostics" containing "" using homepage drawing diagnostics appearance
                 link "Inspect the drawing source" to "/source/index.html#drawing" using link appearance
-        paragraph "Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API." using homepage light note appearance
+        paragraph "Try circle or triangle in place of square. Change the coordinates and watch it redraw." using homepage light note appearance
         region "Graphics invitation" using columns appearance:
             paragraph "And then go beyond squares." using heading appearance
             region "Shader invitation" using stack appearance:
