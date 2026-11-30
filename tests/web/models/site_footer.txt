@@ -1,0 +1,1 @@
+The footer spans the viewport and centers its content on phones and wide screens.

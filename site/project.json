@@ -3,15 +3,15 @@
   "dependencies": {
     "dynlex-ui": {
       "archive": "dependencies/dynlex-ui.zip",
-      "contentHash": "1ec8b5d03c55f89b067df57e310bfdffc187bcb3bfc349f34e152789036ed5b9"
+      "contentHash": "eb7ee6c393065c9d6ec3191b95487107557d64c18add1f014d80f332944e4547"
     },
     "dynlex-web": {
       "archive": "dependencies/dynlex-web.zip",
-      "contentHash": "00ca64f582d19447e907a6301b0536c24a116f0f9f1ca01c74ea4b5948c83a86"
+      "contentHash": "a14036d4730a28126da076164fd7a935c5bc27974f05d64bc867cad2d616b201"
     },
     "dynlex-ide": {
       "archive": "dependencies/dynlex-ide.zip",
-      "contentHash": "0906c5983464c0bd5d4336d23dcd172217e619bdd70d2e620b73ab7f349850f3"
+      "contentHash": "304574966b3f8662c34188419beb4bea31ce8bad653c26e475823a006f69b03d"
     }
   },
   "fonts": [

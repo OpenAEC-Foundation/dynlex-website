@@ -1,0 +1,10 @@
+import ../packages/dynlex-ui/ui/vector_json.dl
+
+class:
+    patterns:
+        website drawing session
+    members:
+        picture as UI vector drawing
+        revision as an integer
+        deadline as a floating-point number
+        scheduled as a boolean

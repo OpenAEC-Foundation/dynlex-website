@@ -4,8 +4,9 @@ import {verifyStudioDebugger} from './studio_debugger_checks.mjs';
 import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs';
 import {studioMenu,studioToolbar} from './studio_controls.mjs';
 import {verifyRunControls} from './studio_run_controls_checks.mjs';
+import {verifyVisualRepairs} from './site_visual_repair_checks.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
-import {verifyContextualEditorActions,verifyDebugLibrarySource} from './source_context_checks.mjs';
+import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyContextualInstances} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
 import {browserRelease as release} from './release_fixture.mjs';
 import {compilerPath} from '../../scripts/dependencies.mjs';
@@ -214,6 +215,7 @@ try {
         const triangles = env.ui_triangles;
         const vertexBuffer=env.ui_shader_vertex_buffer,uniform=env.ui_shader_uniform;
         env.ui_shader_vertex_buffer=(surface,shader,pass,slot,pointer,count)=>{
+          if(pass===0 && slot===0 && count>48) window.siteProbe.terrainVertices=Array.from(new Float32Array(env.__linear_memory.buffer,pointer,12));
           if(pass===50 && slot===0) window.siteProbe.farmMeshUploads++;
           if(pass===50 && slot===2) {
             const data=new DataView(env.__linear_memory.buffer,pointer,count);let clouds=0;
@@ -240,6 +242,12 @@ try {
           return texture;
         };
         env.ui_triangles = (surface,pointer,count,texture,x,y,width,height) => {
+          if (texture===0 && count>=6 && count<=60 && count%6===0) {
+            const v=new Float32Array(env.__linear_memory.buffer,pointer,count*8);
+            const amber=[245,183,60].map(channel=>Math.pow((channel/255+0.055)/1.055,2.4));
+            if(Array.from({length:count},(_,i)=>i*8).every(i=>amber.every((c,j)=>Math.abs(v[i+4+j]-c)<0.0001)))
+              window.siteProbe.squareVertices=count;
+          }
           if ((textures.has(texture) || previews.has(texture)) && count > 0) {
             const vertices = new Float32Array(env.__linear_memory.buffer,pointer,count * 8);
             let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
@@ -409,7 +417,7 @@ try {
   if (inspection) {
     await verifyRiverInspection({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'source') {
-    await revealText('import benchmarks.dl');
+    await revealText('import ../packages/dynlex-ui/ui/vector_json.dl');
     await verifyWebsiteSource({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_FARM_PROFILE_ONLY) {
     await controls.clickText('Open the farm challenge →');
@@ -424,6 +432,8 @@ try {
       assert(traceComplete,'Chrome did not finish the requested trace');
       await fs.writeFile('.cache/farm-browser-trace.json',JSON.stringify({traceEvents}));
     }
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'visual-repairs') {
+    await verifyVisualRepairs({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'run-controls') {
     await verifyRunControls({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'hero') {
@@ -436,6 +446,8 @@ try {
     await verifyStudioShell({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'source-commit') {
     await verifySourceLineCommit({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'instances') {
+    await verifyContextualInstances({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'editor-context') {
     const context={command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`};
     await verifyContextualEditorActions(context);

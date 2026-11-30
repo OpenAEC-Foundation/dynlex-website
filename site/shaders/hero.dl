@@ -3,6 +3,7 @@ import ../packages/dynlex-ide/studio/language.dl
 import ../packages/dynlex-ide/studio/shader.dl
 import rendering.dl
 import ../home/shader_controls.dl
+import ../home/drawing.dl
 import ../games/river/controller.dl
 import ../games/farm/controller.dl
 
@@ -54,6 +55,7 @@ to [prepare website shader] {integer:index} [in] {a pointer to website state:sta
 to advance the website frame {a pointer to UI view:view}:
     set state to the website state in (view's instance)
     advance website language analysis in state
+    advance the homepage drawing in state
     advance the website shader preview in state
     advance the website river in state
     advance the website Farm in state

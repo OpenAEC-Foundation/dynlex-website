@@ -1,0 +1,22 @@
+# The example uses the same vector tessellation and geometry as the website.
+import ../packages/dynlex-ui/ui/vector_json.dl
+
+the frame means: (this canvas)'s frame
+the bounds means: (this canvas)'s bounds
+
+to draw square {integer:index} in {UI frame:frame} across {UI bounds:bounds}:
+    set step to bounds' width / 10.0
+    draw a rectangle at x (bounds' x + index * step) and y (bounds' y + 16.0) with width (step * 0.8) and height (step * 0.8) in color red 245, green 183 and blue 60 in frame
+
+to publish a square drawing painted by {a pointer:handler}:
+    set recorded to a UI vector drawing sized 1000 by 128 painted by handler
+    set data to the JSON form of UI vector drawing (the address of recorded)
+    print line the compact JSON form of data
+    free data
+    release UI vector drawing (the address of recorded)
+
+section drawing:
+    receiver: a pointer to UI canvas frame
+    returns: nothing
+    value:
+        publish a square drawing painted by (@intrinsic("deferred body") as a pointer)

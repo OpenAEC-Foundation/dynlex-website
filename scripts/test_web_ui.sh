@@ -18,3 +18,4 @@ node tests/web/progress_model.mjs
 node tests/web/site_games.mjs
 node tests/web/site_program_protocol.mjs
 node tests/web/site_deployment.mjs "${DYNLEX_TEST_WEB_ROOT:-$ROOT/build/site}"
+node tests/web/site_drawing_sdk.mjs "${DYNLEX_TEST_WEB_ROOT:-$ROOT/build/site}"

@@ -16,8 +16,8 @@ export async function studioToolbar({controls,evaluate},caption) {
 
 export async function sourceToolbar({controls,command,evaluate,waitFor},filename,action) {
   await controls.revealText(filename);
-  const captions={Back:'Go back (Alt+Left)','Main file':'Main file',Outline:'Outline (Ctrl+Shift+O)',Instances:'Instances',Find:'Find (Ctrl+F)'};
-  const offset={Back:-54,'Main file':-22,Outline:22,Instances:54,Find:86};
+  const captions={Back:'Go back (Alt+Left)','Main file':'Main file',Outline:'Outline (Ctrl+Shift+O)',Find:'Find (Ctrl+F)'};
+  const offset={Back:-54,'Main file':-22,Outline:22,Find:54};
   const label=await evaluate(`window.colorProbe.find(item=>item.text.trim()===${JSON.stringify(filename)} && item.x<innerWidth*0.7)`);
   assert(label,'The source header must identify '+filename);
   const x=label.x+(offset[action]<0?-label.width/2:label.width/2)+offset[action],y=label.y;

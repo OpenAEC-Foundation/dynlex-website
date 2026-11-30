@@ -234,7 +234,6 @@ appearance hero space appearance:
         content is hidden
 
 appearance footer appearance:
-    use content appearance
     background is UI ink 42 42 50
     text is UI ink 184 184 192
 

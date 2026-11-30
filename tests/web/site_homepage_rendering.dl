@@ -7,7 +7,6 @@ appearance chart fixture appearance:
 document chart fixture:
     surface "Native performance graph" using chart fixture appearance
     surface "Python performance graph" using chart fixture appearance
-    surface "Ten squares preview" using chart fixture appearance
 
 set instance to an instance of chart fixture
 set driver to the value at (the test UI driver)

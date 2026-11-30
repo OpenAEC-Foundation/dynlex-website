@@ -28,7 +28,11 @@ packages; it does not open a browser or desktop window.
 
 The homepage emphasizes readable syntax, measured performance, and graphics.
 Recorded benchmark data lives in `home/benchmarks.dl`; `home/rendering.dl`
-paints the graphs and the same ten-square pattern displayed in the comparison.
+paints the graphs. The drawing workbench compiles its editable DynLex source,
+records shared UI vector geometry, and displays that output. Edits rebuild after
+a short pause; Run executes immediately and Stop cancels an active program.
+Its vocabulary and drawing setup live in `snippets/square_drawing.dl`; the SDK
+exports snippets relative to its root so their package imports stay consistent.
 The evidence links document optimization settings and hardware. Challenges use
 `/challenges/index.html`, including their animation/input route checks.
 The full-width shader has edge arrows and an Edit command for its current source.
@@ -37,6 +41,10 @@ Homepage examples open their edited code in Studio for execution.
 with compiler-generated colors ready for every tab. Its independent editable
 projects share definition inspection and file saving. It leaves the live site
 unchanged until an edited file is built and deployed.
+
+The footer paints across the viewport while its inner content follows the site's
+reading width. Symbol-specific editor actions sit beside their source context;
+Instances appears only when the language service reports choices at the caret.
 
 Page declarations live in `pages/`, with shared appearances in `appearance.dl`.
 `interface.dl` composes the pages. Controllers in `programs/`, `editor/`,

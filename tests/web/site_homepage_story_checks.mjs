@@ -16,7 +16,7 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-performance');
   await revealText('6.556 s');
   await capture('homepage-python-performance');
-  await revealText('Ten squares, rendered by the DynLex code in this site. Drawing bodies shown; window and frame setup are omitted in both examples. The OpenGL example uses its older immediate-mode API.');
+  await revealText("Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API.");
   await capture('homepage-graphics');
   await resize({width:390,height:844,deviceScaleFactor:2,mobile:true});
   await clickNavigation('Speed');
@@ -26,12 +26,12 @@ export async function verifyHomepageStory({command,evaluate,waitFor,controls,cap
   await capture('homepage-python-phone');
   await revealText('glBegin(GL_QUADS);');
   await capture('homepage-opengl-phone');
-  await revealText('Ten squares, rendered by the DynLex code in this site. Drawing bodies shown; window and frame setup are omitted in both examples. The OpenGL example uses its older immediate-mode API.');
+  await revealText("Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API.");
   await capture('homepage-graphics-phone');
   await resize({width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await clickText('Inspect the drawing source');
   await waitFor('location.pathname === "/source/index.html" && location.hash === "#drawing"');
-  await revealText('import benchmarks.dl');
+  await revealText('import ../packages/dynlex-ui/ui/vector_json.dl');
   await capture('homepage-drawing-source');
   await clickNavigation('DynLex');
   await waitFor('location.pathname === "/index.html"');

@@ -1,0 +1,20 @@
+import ../../site/footer.dl
+import ../../site/packages/dynlex-ui/testing/driver.dl
+
+document footer fixture:
+    website footer
+
+set instance to an instance of footer fixture
+set view to a UI view of (the address of instance) sized 1920 by 900 using font "regular" with the test UI driver
+for each width in [1920, 1440, 1280, 390, 320]:
+    set view's width to width
+    invalidate the address of instance
+    paint UI view (the address of view)
+    set footer to the UI layout labeled "Site footer" in (view's layout)
+    require condition ((footer's bounds' x = 0.0) and (footer's bounds' width = width)) reporting "The footer background does not span the viewport"
+    set content to the UI layout labeled "Footer content" in (view's layout)
+    require condition (content's bounds' width <= 1320.0) reporting "Footer content exceeded the site's reading width"
+    require condition ((the absolute value of (content's bounds' x - (width - content's bounds' width) / 2.0)) < 1.0) reporting "The footer content is not centered"
+close the address of view
+close the address of instance
+print line "The footer spans the viewport and centers its content on phones and wide screens."

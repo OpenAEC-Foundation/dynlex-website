@@ -9,6 +9,7 @@ import games/river/inspection/types.dl
 import games/farm/controller_types.dl
 import games/progress/types.dl
 import account/types.dl
+import home/drawing_types.dl
 
 class:
     patterns:
@@ -31,6 +32,7 @@ class:
         fragment as a string
         source loading as a boolean
         source loaded as a boolean
+        drawing as website drawing session
         environment as a pointer to JSON value
         shaders as website shader view array of (the length of (the site's shaders)) items
         shader index as an integer

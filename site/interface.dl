@@ -7,6 +7,7 @@ import pages/documentation.dl
 import packages/dynlex-ide/studio/page.dl
 import pages/river_characters.dl
 import pages/not_found.dl
+import footer.dl
 
 # Page data is shared by the renderer, route lookup and generated metadata.
 the site's pages means: [home page, challenges page, source page, download page, libraries page, IDE page, river character page, missing page, documentation attributions page, documentation core rules page, documentation getting started page, documentation index page, documentation sections case page, documentation sections function page, documentation sections if page, documentation sections index page, documentation sections loop page, documentation sections match page, documentation terms page]
@@ -46,11 +47,4 @@ document dynlex website using page appearance:
     documentation sections loop page
     documentation sections match page
     documentation terms page
-    view group "Site footer visibility" using no UI appearance:
-        region "Site footer" using footer appearance:
-            paragraph "Human words. Machine speed." using heading appearance
-            region "Footer links" using cards appearance:
-                link "Compiler source" to "https://github.com/OpenAEC-Foundation/dynlex" using navigation link appearance
-                link "OpenAEC Foundation" to "https://openaec.org" using navigation link appearance
-                link "Inspect this site" to "/source/index.html" using navigation link appearance
-                link "Asset attributions" to "/wiki/attributions.html" using navigation link appearance
+    website footer

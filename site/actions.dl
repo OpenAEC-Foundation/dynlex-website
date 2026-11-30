@@ -8,6 +8,7 @@ import games/farm/controller.dl
 import account/controller.dl
 import libraries/controller.dl
 import home/source.dl
+import home/drawing.dl
 
 to open website example {string:source} in {a pointer to website state:state}:
     navigate to ("/ide/index.html?code64=" + (the Base64 URL form of source)) in state
@@ -20,6 +21,12 @@ to follow website link {a pointer to UI instance:instance}:
         return nothing
     if destination = "action:load-site-source":
         load website inspection source in state
+        return nothing
+    if destination = "action:run-drawing":
+        run the homepage drawing in state
+        return nothing
+    if destination = "action:stop-drawing":
+        stop the homepage drawing in state
         return nothing
     if follow website library action destination in state:
         return nothing

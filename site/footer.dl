@@ -1,0 +1,12 @@
+import appearance.dl
+
+document website footer:
+    view group "Site footer visibility" using no UI appearance:
+        region "Site footer" using footer appearance:
+            region "Footer content" using content appearance:
+                paragraph "Human words. Machine speed." using heading appearance
+                region "Footer links" using cards appearance:
+                    link "Compiler source" to "https://github.com/OpenAEC-Foundation/dynlex" using navigation link appearance
+                    link "OpenAEC Foundation" to "https://openaec.org" using navigation link appearance
+                    link "Inspect this site" to "/source/index.html" using navigation link appearance
+                    link "Asset attributions" to "/wiki/attributions.html" using navigation link appearance

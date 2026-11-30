@@ -49,6 +49,7 @@ appearance homepage tall graph appearance:
 
 appearance homepage squares appearance:
     height is 128
+    background is UI ink 244 246 250
     when viewport is below 700:
         height is 64
 
@@ -119,3 +120,41 @@ appearance homepage shader command appearance:
     corner radius is 22
     text is UI ink 255 255 255
     background is UI ink 15 20 32
+
+appearance homepage drawing workbench appearance:
+    background is UI ink 42 42 50
+    text is UI ink 250 250 249
+    corner radius is 8
+    gap is 0
+
+appearance homepage drawing toolbar appearance:
+    flow is horizontal
+    padding is 8
+    gap is 12
+
+appearance homepage drawing command appearance:
+    maximum width is 90
+
+appearance homepage drawing run appearance:
+    use primary link appearance
+    font size is 14
+    padding is 8
+
+appearance homepage drawing stop appearance:
+    use homepage drawing run appearance
+    background is UI ink 135 39 48
+    text is UI ink 255 255 255
+
+appearance homepage drawing status appearance:
+    font size is 13
+    text is UI ink 184 184 192
+
+appearance homepage drawing editor appearance:
+    use homepage code appearance
+    height is 148
+    padding is 14
+
+appearance homepage drawing diagnostics appearance:
+    use signal appearance
+    text is UI ink 252 165 165
+    font size is 12

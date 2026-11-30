@@ -23,6 +23,17 @@ def site_sources():
     return sources
 
 
+def runnable_sources():
+    """Source files at the public SDK root used by standalone browser programs."""
+    sources = dependency('dynlex-ui').source_files('packages/dynlex-ui')
+    sources.update({name: data for name, data in dependency('dynlex-ide').source_files('packages/dynlex-ide').items()
+                    if name.startswith('packages/dynlex-ide/editor/')})
+    site = ROOT / 'site'
+    sources.update({p.relative_to(ROOT).as_posix(): p.read_text() for p in (site / 'language').glob('*.dl')})
+    sources.update({p.relative_to(site).as_posix(): p.read_text() for p in (site / 'snippets').rglob('*.dl')})
+    return sources
+
+
 def unpack(name):
     package = dependency(name)
     directory = ROOT / '.cache/packages' / name / package.manifest['contentHash']

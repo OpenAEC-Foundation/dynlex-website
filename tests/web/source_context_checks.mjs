@@ -13,7 +13,7 @@ export async function verifyContextualEditorActions({controls,command,evaluate,w
   for(let row=0;row<5;row++) await controls.key('ArrowDown','ArrowDown',40);
   await controls.key('Home','Home',36);
   for(let column=0;column<11;column++) await controls.key('ArrowRight','ArrowRight',39);
-  const bulbs='window.iconProbe.filter(item=>item.y>200 && item.y<500 && item.x<900)';
+  const bulbs='window.iconProbe.filter(item=>item.y>200 && item.y<500 && item.x<900 && item.ink.every(value=>value<0.1))';
   await waitFor(bulbs+'.length===1');
   assert(!await evaluate('window.colorProbe.some(item=>item.text.trim()==="Convert returned value to a 32-bit integer")'),
     'Availability must not steal keyboard focus by opening the fixes list');
@@ -42,6 +42,12 @@ export async function verifyContextualEditorActions({controls,command,evaluate,w
   await controls.clickText('Go to definition (F12)');
   await waitFor('window.colorProbe.some(item=>item.text.trim()==="std.dl · Read only")');
   await waitFor(bulbs+'.length===0');
+  await controls.key('Home','Home',36,2);
+  const beforeDefinitions=await evaluate('window.siteProbe.languageReplies.filter(item=>item.request.method==="textDocument/definition").length');
+  await controls.key('F10','F10',121,8);
+  await waitFor(`window.siteProbe.languageReplies.filter(item=>item.request.method==="textDocument/definition").length>${beforeDefinitions}`);
+  assert(!await evaluate('window.colorProbe.some(item=>item.text.trim()==="Go to definition (F12)")'),'A comment offered an inapplicable definition action');
+  await controls.clickText('lib/string.dl');
   await controls.key('F10','F10',121,8);
   await waitFor('window.colorProbe.some(item=>item.text.trim()==="Go to definition (F12)")');
   await controls.key('Escape','Escape',27);
@@ -95,4 +101,41 @@ export async function verifyDebugLibrarySource({controls,command,waitFor,capture
   await waitFor('window.siteProbe.programOutput==="2\\n"');
   await capture('debugger-unvisited-project-sources');
   console.log('Step Into opens unvisited SDK and nested project sources; Stop discards a delayed source reply.');
+}
+
+export async function verifyContextualInstances({controls,command,evaluate,waitFor,capture,origin}) {
+  const code='function inspect value {value}:\n    execute:\n        @intrinsic("return", value)\n\n@intrinsic("discard", inspect value 7)\n@intrinsic("discard", inspect value "boat")\n\nfunction unused value {value}:\n    execute:\n        @intrinsic("return", value)';
+  await command('Page.navigate',{url:origin+'/ide/?'+new URLSearchParams({name:'instances.dl',code})});
+  await waitFor('window.colorProbe?.some(item=>item.text.trim()==="instances.dl")');
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="function")');
+  await controls.clickText('function');
+  await controls.key('Home','Home',36,2);
+  await controls.key('ArrowDown','ArrowDown',40);
+  await controls.key('ArrowDown','ArrowDown',40);
+  await controls.key('ArrowDown','ArrowDown',40);
+  const icons='window.iconProbe.filter(item=>item.y>200 && item.y<500 && item.x<900 && item.ink.every(value=>value>0.9))';
+  await waitFor('window.siteProbe.languageReplies.some(item=>item.request.method==="dynlex/instantiationsInDocument")');
+  assert.equal((await evaluate(icons)).length,0,'Blank source has an Instances action');
+  await controls.key('Home','Home',36,2);
+  for(let column=0;column<25;column++) await controls.key('ArrowRight','ArrowRight',39);
+  await waitFor(icons+'.length===1');
+  const icon=(await evaluate(icons))[0];
+  const signature=await evaluate('window.colorProbe.find(item=>item.text.trim()==="function")');
+  assert(Math.abs(signature.y-icon.y)<25,'Instances is not next to its applicable source line');
+  await command('Input.dispatchMouseEvent',{type:'mouseMoved',x:icon.x,y:icon.y});
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="Instances (F8)")');
+  await capture('contextual-instances');
+  await controls.click(icon.x,icon.y);
+  await waitFor('window.siteProbe.visible.filter(text=>text.startsWith("inspect value {") && text.endsWith(":value}")).length===2');
+  await capture('contextual-instances-picker');
+  await controls.key('Escape','Escape',27);
+  await controls.key('Home','Home',36,2);
+  for(let row=0;row<3;row++) await controls.key('ArrowDown','ArrowDown',40);
+  await waitFor(icons+'.length===0');
+  await controls.key('Home','Home',36,2);
+  for(let row=0;row<7;row++) await controls.key('ArrowDown','ArrowDown',40);
+  await controls.key('Home','Home',36);
+  for(let column=0;column<24;column++) await controls.key('ArrowRight','ArrowRight',39);
+  await waitFor(icons+'.length===0');
+  console.log('Instances appears beside an instantiated function, opens its real choices, and stays hidden on blank or unused source.');
 }

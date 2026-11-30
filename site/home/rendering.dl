@@ -24,19 +24,6 @@ to paint the native homepage benchmark {a pointer to UI canvas frame:painting}:
 to paint the Python homepage benchmark {a pointer to UI canvas frame:painting}:
     paint homepage benchmarks (the Python homepage benchmarks) up to 6556.0 in painting
 
-# This is the same drawing pattern shown in the comparison, scaled to the available surface.
-to draw ten squares in {UI frame:frame} across {UI bounds:bounds}:
-    loop index from 0 to 10:
-        draw square index in frame across bounds
-
-to draw square {integer:index} in {UI frame:frame} across {UI bounds:bounds}:
-    set step to bounds' width / 10.0
-    draw a rectangle at x (bounds' x + index * step) and y (bounds' y + 16.0) with width (step * 0.8) and height (step * 0.8) in color red 245, green 183 and blue 60 in frame
-
-to paint the homepage squares {a pointer to UI canvas frame:painting}:
-    draw ten squares in (painting's frame) across (painting's bounds)
-
 to bind homepage graphics in {a pointer to UI instance:instance}:
     bind (the control labeled "Native performance graph" in instance) in instance to (the function named "paint the native homepage benchmark $") for event 1
     bind (the control labeled "Python performance graph" in instance) in instance to (the function named "paint the Python homepage benchmark $") for event 1
-    bind (the control labeled "Ten squares preview" in instance) in instance to (the function named "paint the homepage squares $") for event 1

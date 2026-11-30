@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlsplit
 
-from dependencies import dependency, unpack, site_sources
+from dependencies import dependency, unpack, site_sources, runnable_sources
 from library_catalog import archive_filename, collect_libraries, dynlex_catalog
 
 
@@ -173,12 +173,9 @@ def main():
         shutil.copy2(compiler_root / 'web/wgsl-translator.js', stage / 'compiler/wgsl-translator.js')
         write_routes(site, stage, pages, args.base, project["fonts"])
         (stage / 'assets/shaders/index.json').write_text(json.dumps(scenes) + '\n')
-        dependencies = sdk.source_files('packages/dynlex-ui')
+        dependencies = runnable_sources()
         editor = dependency('dynlex-ide')
-        dependencies.update({name: data for name, data in editor.source_files('packages/dynlex-ide').items()
-                             if name.startswith('packages/dynlex-ide/editor/')})
         editor.extract(stage / 'packages/dynlex-ide')
-        dependencies.update({p.relative_to(root).as_posix(): p.read_text() for p in (site / 'language').glob('*.dl')})
         (stage / 'sdk-sources.json').write_text(json.dumps(dependencies) + '\n')
         source_snapshot = stage / 'inspection-sources.json'
         source_snapshot.write_text(json.dumps(sources) + '\n')
