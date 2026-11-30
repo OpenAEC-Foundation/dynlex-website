@@ -5,6 +5,7 @@ import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs
 import {studioMenu,studioToolbar} from './studio_controls.mjs';
 import {verifyRunControls} from './studio_run_controls_checks.mjs';
 import {verifyVisualRepairs} from './site_visual_repair_checks.mjs';
+import {verifyDrawingControls} from './site_drawing_controls_checks.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
 import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyContextualInstances} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
@@ -432,6 +433,11 @@ try {
       assert(traceComplete,'Chrome did not finish the requested trace');
       await fs.writeFile('.cache/farm-browser-trace.json',JSON.stringify({traceEvents}));
     }
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'drawing-controls') {
+    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await command('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/index.html`});
+    await waitFor('window.siteProbe?.paints>2');
+    await verifyDrawingControls({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'visual-repairs') {
     await verifyVisualRepairs({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'run-controls') {

@@ -1,0 +1,7 @@
+import appearance.dl
+import ../packages/dynlex-ide/editor/source_panes.dl
+
+the homepage drawing commands means: (a UI container of kind 49 containing [
+    icon link "Run drawing" titled "Run drawing" with icon "play" to "action:run-drawing" using homepage drawing run appearance,
+    icon link "Stop drawing" titled "Stop drawing" with icon "stop" to "action:stop-drawing" using homepage drawing stop appearance
+] named "Drawing execution controls") wearing homepage drawing command appearance

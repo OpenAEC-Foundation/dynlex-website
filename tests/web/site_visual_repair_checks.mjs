@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 import {clickHomepageShader} from './site_home_interaction_checks.mjs';
+import {verifyDrawingControls} from './site_drawing_controls_checks.mjs';
 
 export async function verifyVisualRepairs({command,evaluate,waitFor,controls,capture,origin}) {
   await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -33,21 +34,5 @@ export async function verifyVisualRepairs({command,evaluate,waitFor,controls,cap
     await capture('footer-'+width);
     assert.deepEqual(pixels,[[42,42,50,255],[42,42,50,255]],'Footer background does not cover both viewport edges');
   }
-  await command('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
-  await controls.revealText('Inspect the drawing source');
-  const editor=await evaluate(controls.textVisible('squares.dl'));
-  assert(editor,'The live drawing editor is not beside its result');
-  await waitFor('window.siteProbe.squareVertices===60 && window.siteProbe.visible.includes("Live")',{timeout:120000});
-  await capture('drawing-live-ten');
-  await controls.click(editor.x+60,editor.y+55);
-  await controls.key('KeyA','a',65,2);
-  const source='drawing:\n    loop index from 0 to 3:\n        draw square index in the frame across the bounds\n';
-  await command('Input.insertText',{text:source});
-  await waitFor(`document.querySelector('textarea').value===${JSON.stringify(source)}`);
-  await waitFor('window.siteProbe.squareVertices===18 && window.siteProbe.visible.includes("Live")',{timeout:120000});
-  await capture('drawing-live-three');
-  const completed=await evaluate('window.siteProbe.builds.length');
-  await pause(1000);
-  assert.equal(await evaluate('window.siteProbe.builds.length'),completed,'The drawing repeatedly compiles an unchanged draft');
-  console.log('Full-width footer at desktop and phone widths; editing the loop live changes ten squares into three.');
+  await verifyDrawingControls({command,evaluate,waitFor,controls,capture});
 }

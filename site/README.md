@@ -30,7 +30,8 @@ The homepage emphasizes readable syntax, measured performance, and graphics.
 Recorded benchmark data lives in `home/benchmarks.dl`; `home/rendering.dl`
 paints the graphs. The drawing workbench compiles its editable DynLex source,
 records shared UI vector geometry, and displays that output. Edits rebuild after
-a short pause; Run executes immediately and Stop cancels an active program.
+a short pause. Run and Stop are icons beside Search in the source header;
+Run executes immediately and Stop appears while a program is active.
 Its vocabulary and drawing setup live in `snippets/square_drawing.dl`; the SDK
 exports snippets relative to its root so their package imports stay consistent.
 The evidence links document optimization settings and hardware. Challenges use

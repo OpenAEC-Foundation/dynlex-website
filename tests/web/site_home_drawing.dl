@@ -24,6 +24,11 @@ show page "/index.html" in (the address of instance)
 set canvas to the UI layout labeled "Ten squares preview" in (view's layout)
 set view's paint count and canvas's paint generation to 1
 set index to the homepage drawing program
+set editor to the UI source editor labeled "Square drawing" in (state's language)
+set commands to the control labeled "Drawing execution controls" in (the address of instance)
+set header to the UI child at 0 in (editor's pane)
+require condition ((the UI element labeled "Drawing execution controls" in header) = commands) reporting "Drawing commands are outside the source header"
+require condition (((the control labeled "Run drawing" in (the address of instance))'s rows = 2) and ((the control labeled "Stop drawing" in (the address of instance))'s rows = 2)) reporting "Drawing execution commands are not icon-only"
 set painting to @intrinsic("construct", UI canvas frame, the address of instance, @intrinsic("construct", UI frame, the address of view, true), canvas's bounds, 0.0)
 paint the live homepage drawing (the address of painting)
 require condition (state's drawing's scheduled) reporting "The first visible drawing was not scheduled"
@@ -44,8 +49,8 @@ set response to drawing reply "{\"milliseconds\":2}"
 receive website execution response for index in (the address of state)
 free response
 require condition (state's drawing's picture's count = 6) reporting "The compiled drawing did not replace the preview geometry"
+require condition ((the UI value for (the control labeled "Drawing status" in (the address of instance)) in (the address of instance))'s text = "") reporting "The completed drawing retained a redundant status bar"
 require condition ((the value of "Drawing execution controls" in (the address of instance)) = 0) reporting "The finished drawing retained Stop"
-set editor to the UI source editor labeled "Square drawing" in (state's language)
 set the text of "Square drawing" in (the address of instance) to "drawing:\n    loop index from 0 to 3:\n        draw square index in the frame across the bounds\n"
 run the homepage drawing in (the address of state)
 advance the homepage drawing in (the address of state)

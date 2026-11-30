@@ -1,5 +1,6 @@
 import ../home/appearance.dl
 import ../home/drawing_source.dl
+import ../home/drawing_controls.dl
 
 website page home page at "/index.html" titled "DynLex — Human words. Machine speed." described "C++-level performance. Easier than Python. A language you can shape, from readable programs to live GPU shaders.":
     region "motion" using hero appearance:
@@ -54,13 +55,9 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
             region "DynLex drawing" using card appearance:
                 paragraph "DynLex" using signal appearance
                 region "Drawing workbench" using homepage drawing workbench appearance:
-                    region "Drawing toolbar" using homepage drawing toolbar appearance:
-                        view group "Drawing execution controls" using homepage drawing command appearance:
-                            command link "Run drawing" titled "Run" with icon "play" to "action:run-drawing" using homepage drawing run appearance
-                            command link "Stop drawing" titled "Stop" with icon "stop" to "action:stop-drawing" using homepage drawing stop appearance
-                        paragraph "Drawing status" containing "Edit to update" using homepage drawing status appearance
-                    source pane "Square drawing" containing the homepage drawing source using homepage drawing editor appearance
+                    source pane "Square drawing" containing the homepage drawing source with commands (the homepage drawing commands) using homepage drawing editor appearance
                     surface "Ten squares preview" using homepage squares appearance
+                    paragraph "Drawing status" containing "" using homepage drawing status appearance
                     read only text surface "Drawing diagnostics" containing "" using homepage drawing diagnostics appearance
                 link "Inspect the drawing source" to "/source/index.html#drawing" using link appearance
         paragraph "Edit the loop and watch the result change. The square phrase uses this site's drawing primitives. The OpenGL example uses its older immediate-mode API." using homepage light note appearance

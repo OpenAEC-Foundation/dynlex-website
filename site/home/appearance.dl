@@ -127,23 +127,18 @@ appearance homepage drawing workbench appearance:
     corner radius is 8
     gap is 0
 
-appearance homepage drawing toolbar appearance:
-    flow is horizontal
-    padding is 8
-    gap is 12
-
 appearance homepage drawing command appearance:
-    maximum width is 90
+    maximum width is 30
+    when viewport is below 700:
+        maximum width is 24
 
 appearance homepage drawing run appearance:
-    use primary link appearance
-    font size is 14
-    padding is 8
+    use UI source action appearance
+    text is UI ink 245 183 60
 
 appearance homepage drawing stop appearance:
     use homepage drawing run appearance
-    background is UI ink 135 39 48
-    text is UI ink 255 255 255
+    text is UI ink 252 165 165
 
 appearance homepage drawing status appearance:
     font size is 13
