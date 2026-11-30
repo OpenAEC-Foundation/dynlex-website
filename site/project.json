@@ -7,7 +7,7 @@
     },
     "dynlex-web": {
       "archive": "dependencies/dynlex-web.zip",
-      "contentHash": "00ca64f582d19447e907a6301b0536c24a116f0f9f1ca01c74ea4b5948c83a86"
+      "contentHash": "85d92139a82eb79bbd6bc0a427166e81bccc5c55ab08d37da254d2a3080d504e"
     },
     "dynlex-ide": {
       "archive": "dependencies/dynlex-ide.zip",
