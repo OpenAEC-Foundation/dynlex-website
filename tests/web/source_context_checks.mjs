@@ -60,9 +60,9 @@ export async function verifyDebugLibrarySource({controls,command,waitFor,capture
   const code='import lib/std.dl\nimport packages/dynlex-ui/ui/geometry.dl\nignore (the UI intersection of (UI box at 0 0 sized 10 10) and (UI box at 2 2 sized 10 10))\n';
   await command('Page.navigate',{url:origin+'/ide/?'+new URLSearchParams({name:'library-debug.dl',code})});
   await waitFor('window.colorProbe?.some(item=>item.text.trim()==="library-debug.dl")');
-  await studioToolbar({controls,evaluate},'Debug');
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug');
   await waitFor('window.siteProbe.debugEvents.some(event=>event.type==="program-paused")');
-  await controls.key('F11','F11',122);
+  await studioToolbar({controls,evaluate,command,waitFor},'Step into');
   await waitFor('window.siteProbe.debugEvents.filter(event=>event.type==="program-paused").at(-1)?.frames[0].uri.includes("/packages/dynlex-ui/ui/geometry.dl")');
   await waitFor('document.querySelector("textarea")?.readOnly && window.colorProbe.some(item=>item.text.trim()==="geometry.dl · Read only")');
   await capture('debugger-sdk-source');
@@ -71,7 +71,7 @@ export async function verifyDebugLibrarySource({controls,command,waitFor,capture
   await command('Page.reload');
   await waitFor('window.colorProbe?.some(item=>item.text.trim()==="library-debug.dl")');
   await evaluate('window.siteProbe.holdSourceReply=true');
-  await studioToolbar({controls,evaluate},'Debug');
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug');
   await waitFor('window.siteProbe.debugEvents.some(event=>event.type==="program-paused")');
   await controls.key('F11','F11',122);
   await waitFor('window.siteProbe.delayedSources===1');
@@ -89,7 +89,7 @@ export async function verifyDebugLibrarySource({controls,command,waitFor,capture
   await evaluate(`localStorage.setItem('dynlex-studio-program-project',${JSON.stringify(JSON.stringify({entry:'main.dl',files}))})`);
   await command('Page.navigate',{url:origin+'/ide/'});
   await waitFor('window.colorProbe?.some(item=>item.text.trim()==="main.dl")');
-  await studioToolbar({controls,evaluate},'Debug');
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug');
   await waitFor('window.siteProbe.debugEvents.some(event=>event.type==="program-paused")');
   await controls.key('F11','F11',122);
   await waitFor(`document.querySelector('textarea')?.value===${JSON.stringify(files['first.dl'])}`);

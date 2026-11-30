@@ -7,32 +7,59 @@ document toolbar fixture:
         use UI palette (the website colors for false) in this window
     IDE page
 
-to check execution row in {a pointer to UI view:view}:
-    set primary to the UI layout labeled "Toolbar Pause" in (view's layout)
-    set stop to the UI layout labeled "Toolbar Stop" in (view's layout)
+to get a toolbar test font in {a pointer to UI view:view} from {C string:path} sized {integer:size} with ascent {a pointer to a floating-point number:ascent} and descent {a pointer to a floating-point number:descent}:
+    ignore a test UI font in view from path sized size with ascent ascent and descent descent
+    return size as a pointer
+
+to get toolbar test width of {a pointer:font} containing {C string:text} counting {integer:count}:
+    return (the test UI width of font containing text counting count) * ((font as an integer) as a floating-point number) / 16.0
+
+to check execution row labeled {C string:label} in {a pointer to website state:state}:
+    set view to state's view
+    set primary to the UI layout for element (the Studio execution control labeled label in state) in (view's layout)
+    set stop to the UI layout for element (the Studio execution control labeled "Toolbar Stop" in state) in (view's layout)
+    set location to the UI layout for element (the UI element labeled "Location" in ((the website source editor in state)'s pane)) in (view's layout)
     require condition (stop's hit bounds' width > 0.0) reporting "Running code has no visible Stop control"
     require condition ((the absolute value of (primary's hit bounds' y - stop's hit bounds' y)) < 2.0) reporting "Stop wrapped below the primary execution control"
     require condition (stop's hit bounds' x > primary's hit bounds' x) reporting "Stop overlaps the primary execution control"
+    set message to formatted "Execution wrapped below the Search row at {view's width}px: control y={primary's painted bounds' y}, filename y={location's painted bounds' y}"
+    require condition ((the absolute value of (primary's painted bounds' y - location's painted bounds' y)) < 2.0) reporting (the data of message)
 
 set instance to an instance of toolbar fixture
 show page "/ide/index.html" in (the address of instance)
-set view to a UI view of (the address of instance) sized 1200 by 800 using font "regular" with the test UI driver
+set driver to the value at (the test UI driver)
+set driver's open font to (the function named "a toolbar test font in $ from $ sized $ with ascent $ and descent $") as a pointer
+set driver's measure text to (the function named "toolbar test width of $ containing $ counting $") as a pointer
+set view to a UI view of (the address of instance) sized 1200 by 800 using font "regular" with (the address of driver)
 set state to a new website state
 set state's view to the address of view
 set state's route to "/ide/index.html"
 set instance's state to (the address of state) as a pointer
 set state's language to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+set UI text of (the UI element labeled "Location" in ((the website source editor in (the address of state))'s pane)) in (the address of instance) to "main.dl"
 set (state's programs + 2)'s phase to 2
 set (state's programs + 2)'s executing to true
 set state's studio debug's active to true
 present Studio chrome in (the address of state)
 paint UI view (the address of view)
-check execution row in (the address of view)
-set view's width to 390
+check execution row labeled "Toolbar Pause" in (the address of state)
+set view's width to 320
 invalidate the address of instance
 paint UI view (the address of view)
-check execution row in (the address of view)
+check execution row labeled "Toolbar Pause" in (the address of state)
+set state's studio debug's paused to true
+present Studio chrome in (the address of state)
+paint UI view (the address of view)
+check execution row labeled "Toolbar Continue" in (the address of state)
+set the value of "IDE modes" in (the address of instance) to 1
+set UI text of (the UI element labeled "Location" in ((the website source editor in (the address of state))'s pane)) in (the address of instance) to "event-horizon.dl"
+set (state's programs + 2)'s phase to 3
+set state's studio debug's active to false
+set state's shader editor's preview revision to (the website source editor in (the address of state))'s document's project's revision
+present Studio chrome in (the address of state)
+paint UI view (the address of view)
+check execution row labeled "Toolbar Pause" in (the address of state)
 free UI source workspace (state's language)
 close the address of view
 close the address of instance
-print line "Pause and Stop share a compact toolbar row on desktop and phones."
+print line "Program, paused debugging and Shader controls share the Search row on desktop and 320px phones."

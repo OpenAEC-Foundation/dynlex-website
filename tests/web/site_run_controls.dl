@@ -17,7 +17,17 @@ prepare the Studio debugger fixture in (the address of state)
 initialize Studio debugging in (the address of state)
 load website source "IDE source" from (the string form of "import lib/std.dl\nset counter to 0\n") in (the address of state)
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio run toolbar" in (the address of instance)) = 0) reporting "Idle execution exposes session controls"
+set editor to the website source editor in (the address of state)
+set header to the UI child at 0 in (editor's pane)
+require condition ((the UI element labeled "Program execution controls" in header) = (the Studio execution toolbar in (the address of state))) reporting "Studio execution commands are outside the source header"
+for each label in ["Toolbar Run", "Toolbar Debug", "Toolbar Preparing", "Toolbar Pause", "Toolbar Continue", "Toolbar Rebuild", "Toolbar Stop", "Toolbar Step over", "Toolbar Step into", "Toolbar Step out"]:
+    require condition ((the Studio execution control labeled label in (the address of state))'s rows = 2) reporting "A Studio execution command still displays a caption"
+set shader to the UI source editor labeled "Shader source" in (state's language)
+set other to the UI element labeled "Shader execution controls" in (shader's pane)
+require condition (other != (the Studio execution toolbar in (the address of state))) reporting "Program and Shader headers share mutable control identity"
+require condition ((the UI element labeled "Toolbar Run" in other) != (the Studio execution control labeled "Toolbar Run" in (the address of state))) reporting "The toolbar factory shared child controls between editor modes"
+require condition (((the UI value for (the Studio execution toolbar in (the address of state)) in (the address of instance))'s number) = 0) reporting "Idle execution exposes session controls"
+require condition (((the UI value for (the Studio execution control labeled "Studio shader commands" in (the address of state)) in (the address of instance))'s number) = -1) reporting "A program exposes shader playback commands"
 ignore follow Studio action (the string form of "action:run-ide") in (the address of state)
 require condition ((state's studio debug's active) and (state's studio debug's resume at entry)) reporting "Normal Run cannot be interrupted"
 set compiled to execution fixture JSON "{\"status\":0,\"artifact\":42,\"milliseconds\":1}"
@@ -29,17 +39,17 @@ receive Studio debug notification entry in (the address of state)
 free entry
 require condition ((state's studio debug's paused = false) and (state's studio debug's resume at entry = false)) reporting "Normal Run stopped at its instrumentation entry"
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio execution command" in (the address of instance)) = 1) reporting "Run did not become Pause during execution"
+require condition (((the UI value for (the Studio execution control labeled "Studio execution command" in (the address of state)) in (the address of instance))'s number) = 1) reporting "Run did not become Pause during execution"
 ignore follow Studio action (the string form of "action:studio-pause") in (the address of state)
 set paused to execution fixture JSON "{\"type\":\"program-paused\",\"reason\":\"step\",\"invocation\":1,\"pause\":2,\"frames\":[{\"name\":\"main\",\"uri\":\"file:///workspace/main.dl\",\"range\":{\"start\":{\"line\":1,\"character\":0},\"end\":{\"line\":1,\"character\":16}},\"variables\":[]}]}"
 receive Studio debug notification paused in (the address of state)
 free paused
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio execution command" in (the address of instance)) = 2) reporting "Pause did not become Run for resuming"
+require condition (((the UI value for (the Studio execution control labeled "Studio execution command" in (the address of state)) in (the address of instance))'s number) = 2) reporting "Pause did not become Run for resuming"
 ignore follow Studio action (the string form of "action:studio-continue") in (the address of state)
 stop website program 2 in (the address of state)
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio run toolbar" in (the address of instance)) = 0) reporting "Stop did not hide the active execution controls"
+require condition (((the UI value for (the Studio execution toolbar in (the address of state)) in (the address of instance))'s number) = 0) reporting "Stop did not hide the active execution controls"
 set pending to state's requests
 loop while pending != (0 as a pointer to website request):
     set next to pending's next

@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
-import {studioMenu} from './studio_controls.mjs';
+import {studioMenu,verifyStudioSourceHeader,resizeStudio} from './studio_controls.mjs';
 import {verifySourceCallColor,verifySourceNavigationAppearance} from './editor_feature_checks.mjs';
-
-async function resizeStudio({command,evaluate,waitFor},width,height) {
-  const paints=await evaluate('window.siteProbe.paints');
-  await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-  await waitFor(`innerWidth===${width} && window.siteProbe.paints>${paints}`);
-}
 
 export async function verifyStudioGeometry({command,evaluate,waitFor,controls,capture}) {
   await command('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
@@ -19,6 +13,7 @@ export async function verifyStudioGeometry({command,evaluate,waitFor,controls,ca
   assert(inspector.x>900,'The inspector must leave most of the width for the editor');
   assert(!await evaluate('window.colorProbe.some(item=>item.text.includes("Working ideas."))'));
   await verifySourceNavigationAppearance({waitFor,disabled:true});
+  await verifyStudioSourceHeader({evaluate},2);
   await capture('studio-desktop');
   await controls.clickText('File');
   await waitFor('window.colorProbe.some(item=>item.text.trim()==="New file") && window.colorProbe.some(item=>item.text.trim()==="Save source")');
@@ -29,6 +24,7 @@ export async function verifyStudioGeometry({command,evaluate,waitFor,controls,ca
   await waitFor('window.colorProbe.some(item=>item.text.trim().startsWith("import"))');
   const bounds=await evaluate('window.colorProbe.map(item=>({text:item.text,left:item.x-item.width/2,right:item.x+item.width/2}))');
   assert(bounds.every(item=>item.left>=-1 && item.right<=391),'Visible controls escaped the narrow viewport: '+JSON.stringify(bounds.filter(item=>item.left < -1 || item.right > 391)));
+  await verifyStudioSourceHeader({evaluate},2);
   await controls.clickText('Debug');
   await waitFor('window.colorProbe.some(item=>item.text.trim()==="Start debugging")');
   await capture('studio-mobile-menu');

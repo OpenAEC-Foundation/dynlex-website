@@ -3,7 +3,7 @@
   "dependencies": {
     "dynlex-ui": {
       "archive": "dependencies/dynlex-ui.zip",
-      "contentHash": "eb7ee6c393065c9d6ec3191b95487107557d64c18add1f014d80f332944e4547"
+      "contentHash": "983982fb4fbc2c780da1be0f12e4a12016ae6e2d165875fee2e7c8aa2029bc5f"
     },
     "dynlex-web": {
       "archive": "dependencies/dynlex-web.zip",
@@ -11,7 +11,7 @@
     },
     "dynlex-ide": {
       "archive": "dependencies/dynlex-ide.zip",
-      "contentHash": "ae6f1c9e0ad1948a4f7eca4e20647347fc545cbd9c7b41d053eef2b5ebe771cd"
+      "contentHash": "c3c7ea610cd0bff09457af7dbf3578d619859924e4deb2a94a7f303077c6c904"
     }
   },
   "fonts": [

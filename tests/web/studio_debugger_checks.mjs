@@ -14,7 +14,7 @@ export async function verifyStudioDebugger({command,evaluate,waitFor,controls,ca
   await key('KeyA','a',65,2);
   await command('Input.insertText',{text:source});
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(source)}`);
-  await studioToolbar({controls,evaluate},'Debug');
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug');
   const paused=async count=>{
     await waitFor(`window.siteProbe.debugEvents.filter(event=>event.type==='program-paused').length===${count}`);
     await waitFor(`(() => {
@@ -25,7 +25,7 @@ export async function verifyStudioDebugger({command,evaluate,waitFor,controls,ca
   };
   const latest="window.siteProbe.debugEvents.filter(event=>event.type==='program-paused').at(-1)";
   await paused(1);
-  await key('F10','F10',121); await paused(2);
+  await studioToolbar({controls,evaluate,command,waitFor},'Step over'); await paused(2);
   await key('F10','F10',121); await paused(3);
   assert.equal(await evaluate(`${latest}.frames[0].variables.find(item=>item.name==='counter').value`),'1');
   await waitFor('window.colorProbe.filter(item=>item.text.trim()==="counter").length>1');
@@ -59,7 +59,7 @@ export async function verifyStudioDebugger({command,evaluate,waitFor,controls,ca
   await key('F10','F10',121); await paused(5);
   assert.equal(await evaluate(`${latest}.frames[0].variables.find(item=>item.name==='increased').value`),'2');
   await capture('debugger-call-stack');
-  await key('F11','F11',122,8); await paused(6);
+  await studioToolbar({controls,evaluate,command,waitFor},'Step out'); await paused(6);
   assert.equal(await evaluate(`${latest}.frames.length`),1);
   await key('Home','Home',36,2);
   for(let line=0;line<5;line++) await key('ArrowDown','ArrowDown',40);
@@ -71,10 +71,10 @@ export async function verifyStudioDebugger({command,evaluate,waitFor,controls,ca
   await key('F5','F5',116);
   await waitFor('window.siteProbe.programOutput==="2\\n9\\n"');
   await studioMenu(controls,'Debug','Clear breakpoints');
-  await studioToolbar({controls,evaluate},'Debug'); await paused(8);
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug'); await paused(8);
   await key('F5','F5',116,8);
   await waitFor('window.siteProbe.visible.includes("Stopped.")');
-  await studioToolbar({controls,evaluate},'Debug'); await paused(9);
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug'); await paused(9);
   await key('End','End',35,2);
   await command('Input.insertText',{text:'\n# Edited while paused\n'});
   await waitFor('window.siteProbe.visible.includes("Stopped.")');

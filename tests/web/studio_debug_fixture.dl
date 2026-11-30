@@ -2,15 +2,20 @@
 import lib/std.dl
 import ../../site/packages/dynlex-ui/ui/declarations.dl
 import ../../site/packages/dynlex-ide/editor/source_panes.dl
+import ../../site/packages/dynlex-ide/studio/source_commands.dl
 import ../../site/packages/dynlex-ui/platform/browser/requests.dl
 import ../../site/packages/dynlex-ui/ui/document_layout.dl
 import ../../site/packages/dynlex-ui/testing/driver.dl
 
 document Studio debug fixture:
+    code:
+        use UI palette (the website colors for false) in this window
     region "Studio" using no UI appearance:
         tab group "IDE modes" using no UI appearance:
             tab "Program":
-                source pane "IDE source" containing "" using no UI appearance
+                source pane "IDE source" containing "" with commands (Studio source commands named "Program execution controls") using no UI appearance
+            tab "Shader":
+                source pane "Shader source" containing "" with commands (Studio source commands named "Shader execution controls") using no UI appearance
         paragraph "IDE output" containing "" using no UI appearance
         paragraph "IDE status" containing "" using no UI appearance
         button "Debug program"
@@ -21,7 +26,6 @@ document Studio debug fixture:
         button "Step out"
         button "Toggle breakpoint"
         button "Clear breakpoints"
-        button "Pause preview"
         read only text surface "Debug stack" containing "" using no UI appearance
         read only text surface "Debug variables" containing "" using no UI appearance
         read only text surface "Debug breakpoints" containing "" using no UI appearance
@@ -32,26 +36,9 @@ document Studio debug fixture:
         paragraph "File status" containing "" using no UI appearance
         view group "Library picker" using no UI appearance:
             paragraph "Library picker fields" containing "" using no UI appearance
-        view group "Studio run toolbar" using no UI appearance:
-            region "Idle toolbar" using no UI appearance:
-                button "Toolbar Run"
-                button "Toolbar Debug"
-                button "Toolbar Save"
-            region "Session toolbar" using no UI appearance:
-                view group "Studio execution command" using no UI appearance:
-                    button "Toolbar Preparing"
-                    button "Toolbar Pause"
-                    button "Toolbar Continue"
-                    button "Toolbar Rebuild"
-                view group "Studio stepping commands" using no UI appearance:
-                    paragraph "Stepping" using no UI appearance
-                button "Toolbar Stop"
-                button "Toolbar Step over"
-                button "Toolbar Step into"
-                button "Toolbar Step out"
-                button "Toolbar Save debugging"
         button "Run program"
         button "Stop program"
+        button "Toolbar Save"
         button "Save source"
         button "Copy output"
         button "Clear output"

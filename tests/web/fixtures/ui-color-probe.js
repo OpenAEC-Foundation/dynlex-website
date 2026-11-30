@@ -1,13 +1,27 @@
 // Test-only observation of colored glyph quads on the actual shared renderer.
 window.colorProbe = [];
 window.iconProbe = [];
+window.colorProbeViewport = null;
 const instantiateColors = WebAssembly.instantiate.bind(WebAssembly);
 WebAssembly.instantiate = function(bytes, imports, ...args) {
   const env = imports?.env;
   if (env?.ui_text_mask) {
     const begin = env.ui_begin, mask = env.ui_text_mask, triangles = env.ui_triangles, svg = env.ui_svg_end;
+    const poll = env.ui_poll, present = env.ui_present;
+    let viewport;
     const captions = new Map(), decoder = new TextDecoder();
     const icons = new Set();
+    env.ui_poll = (surface,width,height,...values) => {
+      const result=poll(surface,width,height,...values);
+      const memory=new DataView(env.__linear_memory.buffer);
+      viewport={width:memory.getInt32(width,true),height:memory.getInt32(height,true)};
+      return result;
+    };
+    env.ui_present = (...values) => {
+      const result=present(...values);
+      window.colorProbeViewport=viewport;
+      return result;
+    };
     env.ui_begin = (...values) => { window.colorProbe = []; window.iconProbe = []; return begin(...values); };
     env.ui_svg_end = (...values) => {
       const texture = svg(...values); icons.add(texture); return texture;

@@ -22,7 +22,7 @@ toggle the Studio breakpoint in (the address of state)
 debug the Studio program in (the address of state)
 require condition ((state's studio debug's active) and ((state's programs + 2)'s phase = 1)) reporting "Debug did not compile its source snapshot"
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio run toolbar" in (the address of instance)) = 1) reporting "Debug did not select the session toolbar"
+require condition (((the UI value for (the Studio execution toolbar in (the address of state)) in (the address of instance))'s number) = 1) reporting "Debug did not select the session toolbar"
 set compiled to a JSON object containing [JSON number "status" is 0, JSON number "artifact" is 42, JSON number "milliseconds" is 1]
 receive website compilation compiled for 2 in (the address of state)
 free compiled
@@ -46,7 +46,7 @@ require condition ((state's studio debug's query = 0) and (state's studio debug'
 require condition (state's language's tools' runtime values = (0 as a pointer to JSON value)) reporting "Resume retained stale hover values"
 stop website program 2 in (the address of state)
 present Studio chrome in (the address of state)
-require condition ((the value of "Studio run toolbar" in (the address of instance)) = 0) reporting "Stop did not restore the idle toolbar"
+require condition (((the UI value for (the Studio execution toolbar in (the address of state)) in (the address of instance))'s number) = 0) reporting "Stop did not restore the idle toolbar"
 require condition (state's studio debug's active = false) reporting "Stop retained the debug session"
 ignore follow Studio debug action (the string form of "action:clear-breakpoints-ide") in (the address of state)
 set pending to state's requests

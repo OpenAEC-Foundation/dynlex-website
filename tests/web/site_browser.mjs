@@ -486,7 +486,7 @@ try {
     await clickNavigation('DynLex');
     await clickText('Try this in Studio');
     await waitFor('location.pathname==="/ide/index.html"');
-    await studioToolbar({controls,evaluate},'Run');
+    await studioToolbar({controls,evaluate,command,waitFor},'Run');
     await waitFor('window.siteProbe.texts.includes("64")');
     await capture('homepage-readability');
     await verifyHomepageStory({command,evaluate,waitFor,controls,capture});
@@ -678,19 +678,17 @@ try {
   await evaluate('window.siteProbe.texts.length = 0');
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText', { text: 'unknown shader instruction' });
-  await clickText('Build shader');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   await waitFor('window.siteProbe.texts.includes("Compilation failed.")');
   await capture('shader-failed-edit');
   assert.equal(await previewImage(), successfulPreview, 'A failed shader edit replaced the last successful preview');
   await evaluate('window.siteProbe.texts.length = 0');
   await click(120,480); await key('KeyA','a',65,2);
   await command('Input.insertText', { text: shaderSource });
-  await clickText('Build shader');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
-  await clickText('Pause preview');
-  await waitFor('window.siteProbe.visible.includes("Resume preview")');
-  await clickText('Resume preview');
-  await waitFor('window.siteProbe.visible.includes("Pause preview")');
+  await studioToolbar({controls,evaluate,command,waitFor},'Pause');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   for (const scene of ['event-horizon', 'endless-terrain', 'nano-choreography']) {
     const url = '/ide/index.html?' + new URLSearchParams({ mode: 'shader', scene });
     await evaluate(`window.siteProbe.texts.length = 0; history.pushState(null, '', ${JSON.stringify(url)}); dispatchEvent(new PopStateEvent('popstate'))`);

@@ -50,7 +50,7 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   await sourceToolbar({controls,command,evaluate,waitFor},renamed,'Main file');
   const program='import std.dl\nimport '+renamed+'\nprint line (21 doubled)';
   await replace(program);
-  await studioToolbar({controls,evaluate},'Run');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="42")');
   await studioMenu(controls,'Run','Copy output');
   await waitFor('window.siteProbe.copiedText==="42\\n"');
@@ -101,7 +101,7 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   await sourceToolbar({controls,command,evaluate,waitFor},'array.dl · Read only','Main file');
   const libraryProgram='import lib/filesystem.dl\nimport ui/colors.dl\nignore (the UI intersection of (UI box at 0 0 sized 10 10) and (UI box at 2 2 sized 10 10))\nset ink to UI ink 12 34 56\nprint line ink\'s red\nread the file at ".dynlex/packages/dynlex-ui/assets/fonts/LICENSE-NotoFonts" and set reading to it\nignore @intrinsic("variadic call", "libc", "printf", an integer, 1, "%d\\n", reading succeeded)';
   await replace(libraryProgram);
-  await studioToolbar({controls,evaluate},'Run');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="12")');
   await waitFor('window.siteProbe.programOutput.endsWith("12\\n1\\n")');
   await capture('project-library-installed');
@@ -110,13 +110,13 @@ export async function verifyStudioProject({command,evaluate,waitFor,controls,cap
   await waitFor('window.siteProbe?.visible.includes("main.dl")');
   await waitFor(`${saved}.dependencies.lock.packages['dynlex-ui'].contentHash===${JSON.stringify(locked)}`);
   await waitFor('window.siteProbe.projectWrites.length>=2');
-  await studioToolbar({controls,evaluate},'Run');
+  await studioToolbar({controls,evaluate,command,waitFor},'Run');
   await waitFor('window.siteProbe.texts.some(item=>item.trim()==="12")');
   const writes=await evaluate('window.siteProbe.projectWrites.length');
   await studioMenu(controls,'Actions','Update library');
   await waitFor(`window.siteProbe.projectWrites.length>${writes}`);
   assert.equal(await evaluate(`${saved}.dependencies.lock.packages['dynlex-ui'].contentHash`),locked);
-  await studioToolbar({controls,evaluate},'Debug');
+  await studioToolbar({controls,evaluate,command,waitFor},'Debug');
   await waitFor('window.siteProbe.debugEvents.some(event=>event.type==="program-paused")');
   await key('F11','F11',122);
   await waitFor('window.siteProbe.debugEvents.filter(event=>event.type==="program-paused").at(-1)?.frames[0].uri.includes("/.dynlex/packages/dynlex-ui/ui/geometry.dl")');
