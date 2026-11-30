@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {openSourceContext,studioToolbar} from './studio_controls.mjs';
+import {compilerPath} from '../../scripts/dependencies.mjs';
+
+export async function verifyImportedSourceAfterImportError({controls,command,evaluate,waitFor,capture,origin}) {
+  const code='import lib/std.dl\nimport ./missing.dl\nprint line 42\n';
+  await command('Page.navigate',{url:origin+'/ide/?'+new URLSearchParams({name:'partial-imports.dl',code})});
+  await waitFor('window.colorProbe?.some(item=>item.text.trim()==="partial-imports.dl")');
+  await waitFor('window.siteProbe.diagnostics.some(report=>report.uri.endsWith("/partial-imports.dl") && report.diagnostics.some(item=>item.message.includes("missing.dl")))');
+  await openSourceContext({controls,command,waitFor},'import lib/std.dl');
+  await controls.clickText('Go to definition (F12)');
+  await waitFor('document.querySelector("textarea")?.readOnly && window.colorProbe.some(item=>item.text.trim()==="std.dl · Read only")');
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="# DynLex Standard Library")');
+  const reply=await evaluate('window.siteProbe.languageReplies.findLast(item=>item.request.method==="dynlex/readDocument" && item.request.params.uri.endsWith("/lib/std.dl"))');
+  assert.equal(reply.response.find(item=>item.id===reply.request.id).result,await fs.readFile(compilerPath('lib/std.dl'),'utf8'));
+  await capture('imported-source-after-import-error');
+  console.log('A missing import preserves navigation to the current source of a valid imported library.');
+}
 
 export async function verifyContextualEditorActions({controls,command,evaluate,waitFor,capture,origin}) {
   const program=await fs.readFile(new URL('./fixtures/editor_quickfix.dl',import.meta.url),'utf8');

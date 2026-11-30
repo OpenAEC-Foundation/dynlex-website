@@ -4,7 +4,7 @@ import {verifyStudioDebugger} from './studio_debugger_checks.mjs';
 import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs';
 import {studioMenu} from './studio_controls.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
-import {verifyContextualEditorActions,verifyDebugLibrarySource} from './source_context_checks.mjs';
+import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyImportedSourceAfterImportError} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
 import {browserRelease as release} from './release_fixture.mjs';
 import {compilerPath} from '../../scripts/dependencies.mjs';
@@ -423,6 +423,7 @@ try {
     await verifySourceLineCommit({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'editor-context') {
     const context={command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`};
+    await verifyImportedSourceAfterImportError(context);
     await verifyContextualEditorActions(context);
     await verifyDebugLibrarySource(context);
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'project') {
