@@ -76,8 +76,8 @@ def configuration(root):
 server {{
     listen 80;
     listen [::]:80;
-    server_name {hostname};
-    return 301 https://$host$request_uri;
+    server_name {hostname} www.{hostname};
+    return 301 https://{hostname}$request_uri;
 }}
 server {{
     listen 443 ssl http2;
@@ -86,6 +86,14 @@ server {{
     ssl_certificate /etc/letsencrypt/live/{certificate}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{certificate}/privkey.pem;
     {locations()}
+}}
+server {{
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.{hostname};
+    ssl_certificate /etc/letsencrypt/live/{certificate}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{certificate}/privkey.pem;
+    return 301 https://{hostname}$request_uri;
 }}
 '''
 

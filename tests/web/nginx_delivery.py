@@ -1,10 +1,12 @@
 """Exercise the deployed nginx rules with actual encoded files and release paths."""
 import gzip
+import http.client
 import importlib.util
 import os
 from pathlib import Path
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -22,6 +24,98 @@ from publish_libraries import publish_libraries
 
 
 class NginxDelivery(unittest.TestCase):
+    def test_hostname_redirects_and_tls_selection(self):
+        nginx = os.environ.get('DYNLEX_NGINX') or shutil.which('nginx')
+        self.assertIsNotNone(nginx, 'Install nginx or set DYNLEX_NGINX to its executable')
+        openssl = shutil.which('openssl')
+        self.assertIsNotNone(openssl, 'Install openssl for the HTTPS delivery test')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'dynlex.com'
+            (root / 'current').mkdir(parents=True)
+            (root / 'current/index.html').write_text('DynLex homepage')
+            for name in ['dynlex.com', 'unrelated.test']:
+                names = f'DNS:{name}' + (',DNS:www.dynlex.com' if name == 'dynlex.com' else '')
+                subprocess.run([openssl, 'req', '-x509', '-newkey', 'ec', '-pkeyopt',
+                                'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
+                                '-subj', f'/CN={name}', '-addext', f'subjectAltName={names}',
+                                '-keyout', str(root / f'{name}.key'),
+                                '-out', str(root / f'{name}.pem')],
+                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            with socket.socket() as http_address, socket.socket() as https_address:
+                http_address.bind(('127.0.0.1', 0))
+                https_address.bind(('127.0.0.1', 0))
+                http_port = http_address.getsockname()[1]
+                https_port = https_address.getsockname()[1]
+            production = delivery.configuration(root)
+            for production_port, test_port in [(80, http_port), (443, https_port)]:
+                production = production.replace(f'listen {production_port}', f'listen 127.0.0.1:{test_port}')
+                production = production.replace(f'listen [::]:{production_port}', f'listen [::1]:{test_port}')
+            production = production.replace('/etc/letsencrypt/live/dynlex.com/fullchain.pem',
+                                            str(root / 'dynlex.com.pem'))
+            production = production.replace('/etc/letsencrypt/live/dynlex.com/privkey.pem',
+                                            str(root / 'dynlex.com.key'))
+            config = root / 'nginx.conf'
+            config.write_text(f'''pid {root}/nginx.pid;
+error_log stderr;
+events {{}}
+http {{
+    access_log off;
+    client_body_temp_path {root}/client_body;
+    server {{
+        listen 127.0.0.1:{http_port} default_server;
+        listen 127.0.0.1:{https_port} ssl http2 default_server;
+        server_name unrelated.test;
+        ssl_certificate {root}/unrelated.test.pem;
+        ssl_certificate_key {root}/unrelated.test.key;
+        return 404;
+    }}
+    {production}
+}}
+''')
+            server = subprocess.Popen([nginx, '-p', str(root) + '/', '-c', str(config),
+                                       '-g', 'daemon off;'], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            context = ssl.create_default_context(cafile=str(root / 'dynlex.com.pem'))
+            try:
+                for _ in range(100):
+                    if server.poll() is not None:
+                        self.fail(server.stderr.read().decode())
+                    try:
+                        with socket.create_connection(('127.0.0.1', http_port), timeout=1):
+                            break
+                    except OSError:
+                        time.sleep(0.02)
+                else:
+                    self.fail('nginx did not start')
+                for hostname in ['dynlex.com', 'www.dynlex.com']:
+                    for target in ['/', '/libraries/?download=1&name=a%20b']:
+                        with self.subTest(scheme='http', hostname=hostname, target=target):
+                            connection = http.client.HTTPConnection('127.0.0.1', http_port, timeout=5)
+                            try:
+                                connection.request('GET', target, headers={'Host': hostname})
+                                response = connection.getresponse()
+                                self.assertEqual(response.status, 301)
+                                self.assertEqual(response.getheader('Location'), 'https://dynlex.com' + target)
+                                response.read()
+                            finally:
+                                connection.close()
+                        with self.subTest(scheme='https', hostname=hostname, target=target):
+                            with socket.create_connection(('127.0.0.1', https_port), timeout=5) as connection:
+                                with context.wrap_socket(connection, server_hostname=hostname) as secure:
+                                    secure.sendall(f'GET {target} HTTP/1.1\r\nHost: {hostname}\r\nConnection: close\r\n\r\n'.encode())
+                                    response = http.client.HTTPResponse(secure)
+                                    response.begin()
+                                    if hostname == 'www.dynlex.com':
+                                        self.assertEqual(response.status, 301)
+                                        self.assertEqual(response.getheader('Location'), 'https://dynlex.com' + target)
+                                        response.read()
+                                    else:
+                                        self.assertEqual(response.status, 200)
+                                        self.assertEqual(response.read(), b'DynLex homepage')
+            finally:
+                server.terminate()
+                server.wait(timeout=10)
+                server.stderr.close()
+
     def test_production_representations_and_release_roots(self):
         nginx = os.environ.get('DYNLEX_NGINX') or shutil.which('nginx')
         self.assertIsNotNone(nginx, 'Install nginx or set DYNLEX_NGINX to its executable')
