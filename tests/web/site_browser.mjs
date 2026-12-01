@@ -7,7 +7,7 @@ import {verifyRunControls} from './studio_run_controls_checks.mjs';
 import {verifyVisualRepairs} from './site_visual_repair_checks.mjs';
 import {verifyDrawingControls} from './site_drawing_controls_checks.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
-import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyContextualInstances} from './source_context_checks.mjs';
+import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyContextualInstances,verifyImportedSourceAfterImportError} from './source_context_checks.mjs';
 import {verifyLibraryDirectory} from './library_directory_checks.mjs';
 import {browserRelease as release} from './release_fixture.mjs';
 import {compilerPath} from '../../scripts/dependencies.mjs';
@@ -456,6 +456,7 @@ try {
     await verifyContextualInstances({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'editor-context') {
     const context={command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`};
+    await verifyImportedSourceAfterImportError(context);
     await verifyContextualEditorActions(context);
     await verifyDebugLibrarySource(context);
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'project') {
