@@ -38,8 +38,8 @@ patterns and challenge declaration in editable DynLex source panes. Hover and
 F12 inspect definitions; Save edited file downloads the active buffer. Changes
 are local to that editor until saved into a checkout, rebuilt and deployed.
 The build publishes the complete DynLex source snapshot as
-`assets/website-sources.json`; the source viewer uses it for imports as well as
-its editable entry files.
+`assets/website-project.json`, including initial semantic colors; the source
+viewer uses it for imports as well as its editable entry files.
 
 `/libraries/` provides searchable library cards, documentation links and pinned
 SDK downloads. Its DynLex metadata and `/libraries/index.json` are generated from
