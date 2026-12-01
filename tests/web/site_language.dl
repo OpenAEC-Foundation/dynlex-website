@@ -80,7 +80,7 @@ set response to a JSON array containing [a JSON object containing [JSON number "
 receive website language reply response at step 6 in (the address of state)
 free response
 # The very same connection now analyzes the actual River control and its imports.
-show page "/index.html" in window
+show page "/challenges/index.html" in window
 set the value of "Challenge views" in window to 1
 set view's text focus to the control labeled "River source" in window
 set the text of "River source" in window to "get the hay in the boat"
