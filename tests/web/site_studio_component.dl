@@ -1,4 +1,28 @@
 import ../../site/pages/ide.dl
+import ../../site/packages/dynlex-ui/testing/driver.dl
+import ../../site/packages/dynlex-ide/editor/source_workspace.dl
+
 set component to IDE page's content
 require condition ((the UI element labeled "IDE output" in component) != (0 as UI reference)) reporting "The standalone IDE has no console"
+
+document Studio component fixture:
+    code:
+        use UI palette (the website colors for false) in this window
+    IDE page
+
+set instance to an instance of Studio component fixture
+show page "/ide/index.html" in (the address of instance)
+set view to a UI view of (the address of instance) sized 1280 by 900 using font "regular" with the test UI driver
+set workspace to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+paint UI view (the address of view)
+present UI workbenches in workspace using (the address of view)
+set editor to the UI source editor labeled "IDE source" in workspace
+set layout to the UI layout for element (editor's node) in (view's layout)
+set reason to formatted "The desktop editor is {layout's bounds' width} by {layout's bounds' height}"
+require condition ((layout's bounds' width >= 700.0) and (layout's bounds' height >= 350.0)) reporting (the data of reason)
+set body to the UI element labeled "Workbench panel body" in (editor's workbench's node)
+require condition ((the UI value for body in (the address of instance))'s number = 0) reporting "The desktop IDE hides its Files panel"
+free UI source workspace workspace
+close the address of view
+close the address of instance
 print line "The standalone page embeds its reusable IDE."
