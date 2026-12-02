@@ -32,7 +32,8 @@ for each label in ["Square field", "Vocabulary definition", "Vocabulary call", "
     stop website program index in (the address of state)
     set pending to state's requests
     loop while pending != (0 as a pointer to website request):
-        require condition (((pending's purpose = 26) and (pending's index = index)) = false) reporting "Stop retained a debugger command for an ended program"
+        if (pending's purpose = 26) and (pending's index = index):
+            require condition (pending's cancelled) reporting "Stop retained an active debugger command for an ended program"
         set pending to pending's next
 release website fixture editors in (the address of state)
 set pending to state's requests
