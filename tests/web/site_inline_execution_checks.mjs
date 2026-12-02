@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifySourceCallColor} from './editor_feature_checks.mjs';
 import {sourceHeaderProbe} from './studio_controls.mjs';
 
 export async function verifyInlineExecution({command,evaluate,waitFor,controls,capture}) {
@@ -13,6 +14,7 @@ export async function verifyInlineExecution({command,evaluate,waitFor,controls,c
   };
   await controls.revealText('Try this in Studio');
   assert(!await evaluate('window.colorProbe.some(item=>item.text.trim()==="Output")'),'An idle example exposed its output tab');
+  await verifySourceCallColor({waitFor,text:'print line'});
   await run('64');
   await capture('inline-square-console');
   let header=await evaluate(sourceHeaderProbe('main.dl'));
@@ -24,6 +26,7 @@ export async function verifyInlineExecution({command,evaluate,waitFor,controls,c
   for(const tab of ['Define','Call','Remix']) {
     await controls.clickText(tab);
     await controls.revealText('Try these phrases in Studio');
+    await verifySourceCallColor({waitFor,text:tab==='Remix'?'announce line':'show line'});
     await run('The sketch is alive.');
     await capture('inline-vocabulary-'+tab.toLowerCase());
   }
