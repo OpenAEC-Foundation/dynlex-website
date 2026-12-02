@@ -46,6 +46,7 @@ set lefteditor to the UI source editor labeled "First source" in workspace
 set righteditor to the UI source editor labeled "Second source" in workspace
 set leftlayout to the UI layout for element (lefteditor's node) in (view's layout)
 set rightlayout to the UI layout for element (righteditor's node) in (view's layout)
+present UI workbenches in workspace using (the address of view)
 set leftlayout's bounds' width to 800.0
 set leftlayout's bounds' height to 400.0
 set rightlayout's bounds' width to 400.0
@@ -53,9 +54,13 @@ set rightlayout's bounds' height to 200.0
 present UI workbenches in workspace using (the address of view)
 set wide to lefteditor's workbench's node
 set compact to righteditor's workbench's node
+require condition ((the UI value for (lefteditor's workbench's selector) in (the address of instance))'s number = 0) reporting "An initially unmeasured IDE exposes Output before running"
 require condition ((the UI value for (the UI element labeled "Workbench panel tabs" in wide) in (the address of instance))'s number = 0) reporting "A large IDE has no panel tabs"
 for each caption in ["Workbench panel tabs", "Workbench panel body", "Workbench output tab"]:
     require condition ((the UI value for (the UI element labeled caption in compact) in (the address of instance))'s number = -1) reporting "A small idle IDE exposes panels"
+show UI workbench panel 0 for righteditor
+require condition ((the UI value for (the UI element labeled "Workbench panel body" in compact) in (the address of instance))'s number = 0) reporting "An explicit Files command cannot immediately focus its panel"
+set righteditor's workbench's panel requested to false
 show UI workbench output for righteditor
 present UI workbenches in workspace using (the address of view)
 require condition ((the UI value for (the UI element labeled "Workbench panel body" in compact) in (the address of instance))'s number = 0) reporting "A small running IDE hides its output"
