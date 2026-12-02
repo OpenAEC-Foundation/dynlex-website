@@ -21,7 +21,7 @@ from library_catalog import collect_libraries, dynlex_catalog
 
 def compilation_budget(name):
     # Full-document shortcuts, dispatch and initial-route fixtures link the source workspace and 3D scene.
-    return 600 if name in ['site_home_drawing', 'site_program_commands', 'site_farm_controller', 'site_farm_profiles', 'site_farm_rebuilding', 'site_farm_labels', 'site_reply_ownership', 'site_startup', 'site_debugger', 'site_run_controls'] else 180
+    return 600 if name in ['site_inline_execution', 'site_home_drawing', 'site_program_commands', 'site_farm_controller', 'site_farm_profiles', 'site_farm_rebuilding', 'site_farm_labels', 'site_reply_ownership', 'site_startup', 'site_debugger', 'site_run_controls'] else 180
 
 
 def run_shipped_fixtures(project, jobs, models):
@@ -116,6 +116,10 @@ def main():
     cases.append('site_drawing_program')
     cases.append('site_drawing_shapes')
     cases.append('site_home_drawing')
+    cases.append('site_inline_execution')
+    cases.append('site_ide_component')
+    cases.append('site_drawing_component')
+    cases.append('site_studio_component')
     cases.append('site_startup')
     cases.append('site_theme_controller')
     cases.append('site_libraries')

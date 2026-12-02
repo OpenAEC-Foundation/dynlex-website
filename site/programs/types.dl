@@ -14,15 +14,33 @@ class:
         run control as a C string
         run action as a C string
         stop action as a C string
+        controls as a C string
+        stop control as a C string
+        pause action as a C string
+        resume action as a C string
+        pausable as a boolean
+        result file as a C string
+        diagnostics as a C string
         execution budget as an integer
         loading budget as an integer
 
-the website program descriptions means: [
-    @intrinsic("construct", website program description, "River source", "River diagnostics", "River status", "import site/language/river_challenge.dl\n\n", "river.dl", true, false, "Run plan ▶", "action:run-river", "action:stop-river", 0, 0),
-    @intrinsic("construct", website program description, "Farm source", "Farm diagnostics", "Farm status", "import site/language/farm_challenge.dl\n\n", "farm.dl", true, false, "Give this role to Ada", "action:farm-apply", "action:farm-stop", 5000, 30000),
-    @intrinsic("construct", website program description, "IDE modes", "IDE output", "IDE status", "", "main.dl", false, true, "Run program", "action:run-ide", "action:stop-ide", 0, 0),
-    @intrinsic("construct", website program description, "Square drawing", "Drawing diagnostics", "Drawing status", "import snippets/drawing.dl\n\n", "squares.dl", false, false, "Run drawing", "action:run-drawing", "action:stop-drawing", 5000, 30000)
-]
+the website river program description means: @intrinsic("construct", website program description, "River source", "River diagnostics", "River status", "import site/language/river_challenge.dl\n\n", "river.dl", true, false, "Run plan ▶", "action:run-river", "action:stop-river", "", "Stop plan ■", "", "", false, "", "River diagnostics", 0, 0)
+
+the website Farm program description means: @intrinsic("construct", website program description, "Farm source", "Farm diagnostics", "Farm status", "import site/language/farm_challenge.dl\n\n", "farm.dl", true, false, "Give this role to Ada", "action:farm-apply", "action:farm-stop", "", "Stop reading the role", "", "", false, "", "Farm diagnostics", 5000, 30000)
+
+the website Studio program description means: @intrinsic("construct", website program description, "IDE modes", "IDE output", "IDE status", "", "main.dl", false, true, "Run program", "action:run-ide", "action:stop-ide", "Program execution controls", "Stop program", "action:studio-pause", "action:studio-continue", true, "", "IDE diagnostics", 0, 0)
+
+the website drawing program description means: @intrinsic("construct", website program description, "Square drawing", "Drawing output", "Drawing status", "import snippets/drawing.dl\n\n", "squares.dl", false, true, "Run drawing", "action:run-drawing", "action:stop-drawing", "Drawing execution controls", "Stop drawing", "action:pause-drawing", "action:resume-drawing", true, "/drawing.json", "Drawing diagnostics", 0, 30000)
+
+the website square value program description means: @intrinsic("construct", website program description, "Square field", "Square field output", "Square field status", "", "main.dl", false, true, "Run square", "action:run-square", "action:stop-square", "Square field execution controls", "Stop square", "action:pause-square", "action:resume-square", true, "", "Square field diagnostics", 0, 30000)
+
+the website vocabulary definition program description means: @intrinsic("construct", website program description, "Vocabulary definition", "Vocabulary definition output", "Vocabulary definition status", "", "main.dl", false, true, "Run definition", "action:run-definition", "action:stop-definition", "Vocabulary definition execution controls", "Stop definition", "action:pause-definition", "action:resume-definition", true, "", "Vocabulary definition diagnostics", 0, 30000)
+
+the website vocabulary call program description means: @intrinsic("construct", website program description, "Vocabulary call", "Vocabulary call output", "Vocabulary call status", "", "main.dl", false, true, "Run call", "action:run-call", "action:stop-call", "Vocabulary call execution controls", "Stop call", "action:pause-call", "action:resume-call", true, "", "Vocabulary call diagnostics", 0, 30000)
+
+the website vocabulary remix program description means: @intrinsic("construct", website program description, "Vocabulary remix", "Vocabulary remix output", "Vocabulary remix status", "", "main.dl", false, true, "Run remix", "action:run-remix", "action:stop-remix", "Vocabulary remix execution controls", "Stop remix", "action:pause-remix", "action:resume-remix", true, "", "Vocabulary remix diagnostics", 0, 30000)
+
+the website program descriptions means: [the website river program description, the website Farm program description, the website Studio program description, the website drawing program description, the website square value program description, the website vocabulary definition program description, the website vocabulary call program description, the website vocabulary remix program description]
 
 class:
     patterns:
@@ -32,6 +50,10 @@ class:
         request as an integer
         deadline as an integer
         executing as a boolean
+        paused as a boolean
+        pause as an integer
+        resume at entry as a boolean
+        data as a string
         invocation as an integer
         output as a string
         compile milliseconds as a floating-point number

@@ -2,7 +2,7 @@
 # unrelated documentation pages. Application composition stays in application.dl.
 import ../../site/pages/home.dl
 import ../../site/pages/challenges.dl
-import ../../site/packages/dynlex-ide/studio/page.dl
+import ../../site/pages/ide.dl
 import ../../site/packages/dynlex-ide/studio/language.dl
 import ../../site/home/drawing.dl
 
@@ -34,6 +34,7 @@ to [prepare website fixture editors in] {a pointer to website state:state}:
     set view to state's view
     set view's layout to a document UI layout for (view's instance's description) inside (view's instance's description)
     open website source editors in state
+    initialize website program editors in state
     initialize the homepage drawing in state
 
 to [release website fixture editors in] {a pointer to website state:state}:

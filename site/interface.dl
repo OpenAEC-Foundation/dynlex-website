@@ -4,7 +4,7 @@ import pages/source.dl
 import pages/download.dl
 import pages/libraries.dl
 import pages/documentation.dl
-import packages/dynlex-ide/studio/page.dl
+import pages/ide.dl
 import pages/river_characters.dl
 import pages/not_found.dl
 import footer.dl

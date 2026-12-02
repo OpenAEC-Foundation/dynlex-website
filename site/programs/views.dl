@@ -1,0 +1,14 @@
+# Pages configure IDE instances. Rendering and panel behavior live in dynlex-ide.
+import types.dl
+import ../packages/dynlex-ide/editor/runnable.dl
+import ../home/appearance.dl
+import ../home/drawing_source.dl
+
+website runnable editor described by {website program description:description} means: @intrinsic("construct", UI runnable editor description, description's source, description's output, description's diagnostics, description's status, description's controls, @intrinsic("construct", UI source execution actions, description's run control, description's stop control, "Stop", description's run action, description's stop action, description's pause action, description's resume action, description's run action))
+
+runnable source pane {website program description:description} containing {C string:source} using {UI appearance reference:appearance} means: runnable IDE (website runnable editor described by description) containing source with preview (the empty UI source commands) using appearance running homepage execution action appearance stopping homepage execution stop appearance
+
+the homepage drawing IDE means: runnable IDE (website runnable editor described by (the website drawing program description)) containing the homepage drawing source with preview (homepage drawing preview) using homepage drawing editor appearance running homepage execution action appearance stopping homepage execution stop appearance
+
+document homepage drawing preview using no UI appearance:
+    surface "Ten squares preview" using homepage squares appearance

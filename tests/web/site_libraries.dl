@@ -1,5 +1,5 @@
 import ../../site/pages/libraries.dl
-import ../../site/packages/dynlex-ide/studio/page.dl
+import ../../site/pages/ide.dl
 import ../../site/libraries/controller.dl
 import ../../site/packages/dynlex-ui/platform/browser/requests.dl
 

@@ -1,0 +1,69 @@
+import ../state.dl
+import ../packages/dynlex-ide/studio/debug.dl
+import ../packages/dynlex-ide/editor/source_execution.dl
+
+# A program owns its pause state. Studio adds inspection to this same session.
+to [send website program command] {string:command} [for] {integer:index} [in] {a pointer to website state:state}:
+    set program to state's programs + index
+    require condition (program's phase = 2) reporting "Execution commands require a running program"
+    request "debugger" containing (a JSON object containing [JSON text "command" is command, JSON number "invocation" is (program's invocation), JSON number "pause" is (program's pause)]) for purpose 26 indexed index in state
+    if command != "pause":
+        set program's paused to false
+        set editor to the source editor of website program index in state
+        set editor's workbench's debug available to false
+    present website program controls index in state
+
+to [present website program controls] {integer:index} [in] {a pointer to website state:state}:
+    set description to the item at index in (the website program descriptions)
+    if (index = 2) or (description's controls = ""):
+        return nothing
+    set program to state's programs + index
+    set editor to the source editor of website program index in state
+    present runnable IDE files for editor
+    set controls to the UI element labeled (description's controls) in (editor's pane)
+    present UI execution commands controls active (program's phase != 0) ready (program's executing) pausable (description's pausable) paused (program's paused) stale false in (state's view's instance)
+
+to [receive website program debug notification] {a pointer to JSON value:message} [in] {a pointer to website state:state}:
+    set invocation to (the JSON number named "invocation" in message) as an integer
+    loop index from 0 to (the length of (the website program descriptions)):
+        set program to state's programs + index
+        if (program's invocation = invocation) and (program's phase = 2):
+            if index = 2:
+                clear the Studio pause in state
+            set program's paused to (the JSON text named "type" in message) = "program-paused"
+            if program's paused:
+                set program's pause to (the JSON number named "pause" in message) as an integer
+            if program's resume at entry and program's paused:
+                set program's resume at entry to false
+                send website program command (the string form of "continue") for index in state
+                return nothing
+            if index = 2:
+                receive Studio debug notification message in state
+            else:
+                if program's paused:
+                    present runnable IDE debug data (the JSON member named "frames" in message) for (the source editor of website program index in state)
+                set description to the item at index in (the website program descriptions)
+                set the text of (description's status) in (state's view's instance) to ("Paused." if program's paused, else "Running…")
+                present website program controls index in state
+            request a UI redraw in (state's view)
+            return nothing
+    # Notifications queued before Stop belong to the terminated invocation.
+
+to [initialize website program editors in] {a pointer to website state:state}:
+    loop index from 0 to (the length of (the website program descriptions)):
+        set description to the item at index in (the website program descriptions)
+        if (index != 2) and (description's controls != ""):
+            configure the website source editor (description's source) named (the string form of (description's filename)) prefixed by (the string form of (description's prefix)) using UI CPU analysis in state
+            set editor to the source editor of website program index in state
+            set editor's diagnostics to the control labeled (description's diagnostics) in (state's view's instance)
+            set editor's status to the control labeled (description's status) in (state's view's instance)
+            set editor's clean text and editor's ready text to ""
+            present website program controls index in state
+
+to [advance website program visibility in] {a pointer to website state:state}:
+    loop index from 0 to (the length of (the website program descriptions)):
+        set description to the item at index in (the website program descriptions)
+        if (description's controls != "") and ((state's programs + index)'s phase != 0):
+            set editor to the source editor of website program index in state
+            if (UI source element (editor's node) is active within (state's view's instance's description) in (state's view's instance)) = false:
+                stop website program index in state

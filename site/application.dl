@@ -104,7 +104,7 @@ to read website input {a pointer to UI view:view}:
         else if kind = "program-started":
             receive website execution start document in state
         else if (kind = "program-paused") or (kind = "program-resumed"):
-            receive Studio debug notification document in state
+            receive website program debug notification document in state
         else if (kind = "firebase-auth") or (kind = "connectivity"):
             receive website account notification document in state
         else:
@@ -140,9 +140,7 @@ to read website input {a pointer to UI view:view}:
                 if (pending's purpose = 6) or (pending's purpose = 7):
                     fail website program (pending's index) in state
                 if pending's purpose = 26:
-                    if state's studio debug's active:
-                        stop website program 2 in state
-                        set the text of "IDE status" in (view's instance) to "An error occurred. Check the log."
+                    fail website program (pending's index) in state
                 if pending's purpose = 27:
                     set state's studio debug's query to 0
                     set the text of "IDE status" in (view's instance) to "An error occurred. Check the log."
@@ -235,6 +233,7 @@ function open the DynLex website using {a pointer to UI driver:driver} with {a p
         attach homepage shader navigation in state
         open website appearance in state
         open website source editors in state
+        initialize website program editors in state
         initialize the homepage drawing in state
         attach the Studio file browser in state
         initialize the website river in state

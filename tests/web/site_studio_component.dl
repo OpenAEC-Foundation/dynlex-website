@@ -1,0 +1,4 @@
+import ../../site/pages/ide.dl
+set component to IDE page's content
+require condition ((the UI element labeled "IDE output" in component) != (0 as UI reference)) reporting "The standalone IDE has no console"
+print line "The standalone page embeds its reusable IDE."

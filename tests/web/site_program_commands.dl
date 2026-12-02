@@ -62,7 +62,7 @@ set the value of "IDE modes" in (the address of instance) to 0
 set source to the UI layout for element (the control labeled "IDE source" in (the address of instance)) in (view's layout)
 activate UI layout source in (the address of view)
 set state's studio debug's active to true
-set state's studio debug's paused to true
+set (state's programs + 2)'s paused to true
 set (state's programs + 2)'s phase to 2
 set (state's programs + 2)'s executing to true
 display Studio debug controls in (the address of state)

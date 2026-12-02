@@ -7,11 +7,11 @@
     },
     "dynlex-web": {
       "archive": "dependencies/dynlex-web.zip",
-      "contentHash": "9cd23fa3112e79d249b456a2ba93e65fe2aa616b0171464a5e40844ea0ce88c7"
+      "contentHash": "6a462611bf120dd73bb2a95d8d783e19b3a7e9272a675dde2abf7eba38778b80"
     },
     "dynlex-ide": {
       "archive": "dependencies/dynlex-ide.zip",
-      "contentHash": "c3c7ea610cd0bff09457af7dbf3578d619859924e4deb2a94a7f303077c6c904"
+      "contentHash": "e07c1623ac6ab854f90d3aeb8893a96e2e799ac0c6078541a218b20f5ba76ca7"
     }
   },
   "fonts": [

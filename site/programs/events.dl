@@ -13,5 +13,8 @@ to [notify website program] {integer:index} with result {integer:result} in {a p
         set program's deadline to 0
     set program's result to result
     set program's executing to false
+    set program's paused to false
+    set program's resume at entry to false
+    present website program controls index in state
     if program's finished != (0 as a pointer):
         @intrinsic("call pointer", program's finished, nothing, index, state)

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {sourceHeaderProbe} from './studio_controls.mjs';
+
+export async function verifyInlineExecution({command,evaluate,waitFor,controls,capture}) {
+  const run=async expected=>{
+    const header=await evaluate(sourceHeaderProbe('main.dl'));
+    assert(header,'An embedded IDE has no source header');
+    assert.equal(header.icons.length,5,'An embedded IDE must put Run beside Search');
+    const before=await evaluate('window.siteProbe.programOutput.length');
+    await controls.click(header.icons[4].x,header.icons[4].y);
+    await waitFor(`window.siteProbe.programOutput.slice(${before})===${JSON.stringify(expected+'\n')}`,{timeout:120000});
+    await waitFor(`window.colorProbe.some(item=>item.text.trim()===${JSON.stringify(expected)})`);
+  };
+  await controls.revealText('Try this in Studio');
+  assert(!await evaluate('window.colorProbe.some(item=>item.text.trim()==="Output")'),'An idle example exposed its output tab');
+  await run('64');
+  await capture('inline-square-console');
+  let header=await evaluate(sourceHeaderProbe('main.dl'));
+  await controls.click(header.file.x,header.file.y+60);
+  await controls.key('KeyA','a',65,2);
+  await command('Input.insertText',{text:'import lib/std.dl\n\nprint line 81\n'});
+  await waitFor('document.querySelector("textarea").value.includes("print line 81")');
+  await run('81');
+  for(const tab of ['Define','Call','Remix']) {
+    await controls.clickText(tab);
+    await controls.revealText('Try these phrases in Studio');
+    await run('The sketch is alive.');
+    await capture('inline-vocabulary-'+tab.toLowerCase());
+  }
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await waitFor('window.colorProbeViewport?.width===390');
+  await controls.revealText('Try these phrases in Studio');
+  assert(!await evaluate('window.colorProbe.some(item=>["Files","Problems","Output"].includes(item.text.trim()))'),'Small IDEs retained panel tabs');
+  await run('The sketch is alive.');
+  await capture('inline-mobile-console');
+  console.log('Every embedded IDE runs edited source and prints inside its own console; compact IDEs hide their panel tabs.');
+}

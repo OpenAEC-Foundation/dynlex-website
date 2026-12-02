@@ -121,35 +121,15 @@ appearance homepage shader command appearance:
     text is UI ink 255 255 255
     background is UI ink 15 20 32
 
-appearance homepage drawing workbench appearance:
-    background is UI ink 42 42 50
-    text is UI ink 250 250 249
-    corner radius is 8
-    gap is 0
-
-appearance homepage drawing command appearance:
-    maximum width is 30
-    when viewport is below 700:
-        maximum width is 24
-
-appearance homepage drawing run appearance:
+appearance homepage execution action appearance:
     use UI source action appearance
     text is UI ink 245 183 60
 
-appearance homepage drawing stop appearance:
-    use homepage drawing run appearance
+appearance homepage execution stop appearance:
+    use homepage execution action appearance
     text is UI ink 252 165 165
-
-appearance homepage drawing status appearance:
-    font size is 13
-    text is UI ink 184 184 192
 
 appearance homepage drawing editor appearance:
     use homepage code appearance
     height is 148
     padding is 14
-
-appearance homepage drawing diagnostics appearance:
-    use signal appearance
-    text is UI ink 252 165 165
-    font size is 12

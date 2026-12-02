@@ -9,7 +9,8 @@ export async function recordWebsiteProgram(file, { allocationLimit, configureRun
   const bytes = await readFile(file);
   const output = [], requests = [], cancelled = [], calls=[],shaderCalls=[],uniformCalls=[];
   const shaderInputs=new Map();
-  const runtime = buildRuntimeImports(output, createRuntimeFilesystem(), inspectRuntimeWasmLayout(bytes));
+  const filesystem=createRuntimeFilesystem();
+  const runtime = buildRuntimeImports(output, filesystem, inspectRuntimeWasmLayout(bytes));
   const allocations=allocationLimit===undefined?undefined:observeAllocations(runtime,allocationLimit);
   const decoder = new TextDecoder(), memory = runtime.env.__linear_memory;
   const text = (pointer, count) => decoder.decode(new Uint8Array(memory.buffer, pointer, count));
@@ -56,5 +57,5 @@ export async function recordWebsiteProgram(file, { allocationLimit, configureRun
   const { instance } = await WebAssembly.instantiate(bytes, runtime);
   try { instance.exports.main(); }
   catch (error) { throw new Error(output.join(''), { cause: error }); }
-  return { output: output.join(''), requests, cancelled, calls, shaderCalls, uniformCalls, allocations };
+  return { files:filesystem.files, output: output.join(''), requests, cancelled, calls, shaderCalls, uniformCalls, allocations };
 }

@@ -14,6 +14,7 @@ compiler = unpack('dynlex-web')
 if output.exists():
     shutil.rmtree(output)
 shutil.copytree(compiler / 'src/web/compiler', output / 'compiler')
+shutil.copytree(compiler / 'packages', output / 'compiler/packages')
 artifacts = compiler / 'src/web/ide/public/compiler'
 for source in [*artifacts.glob('runtime*.js'), *(artifacts / name for name in [
         'dynlex_web.js', 'dynlex_web.wasm', 'dynlex_wgsl_translator.wasm'])]:
