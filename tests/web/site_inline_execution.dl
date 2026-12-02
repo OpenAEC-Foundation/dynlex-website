@@ -27,7 +27,13 @@ for each label in ["Square field", "Vocabulary definition", "Vocabulary call", "
     run website program index in (the address of state)
     require condition ((state's programs + index)'s phase = 1) reporting "An example did not use the shared runner"
     require condition (editor's workbench's output started = false) reporting "Compilation exposed output before execution"
+    set (state's programs + index)'s phase to 2
+    send website program command (the string form of "pause") for index in (the address of state)
     stop website program index in (the address of state)
+    set pending to state's requests
+    loop while pending != (0 as a pointer to website request):
+        require condition (((pending's purpose = 26) and (pending's index = index)) = false) reporting "Stop retained a debugger command for an ended program"
+        set pending to pending's next
 release website fixture editors in (the address of state)
 set pending to state's requests
 loop while pending != (0 as a pointer to website request):

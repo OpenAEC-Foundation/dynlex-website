@@ -7,6 +7,12 @@ to [notify website program] {integer:index} with result {integer:result} in {a p
     if (index = 2) and (state's studio debug's active):
         end Studio debugging in state
         display Studio debug controls in state
+    set pending to state's requests
+    loop while pending != (0 as a pointer to website request):
+        set next to pending's next
+        if (pending's purpose = 26) and (pending's index = index):
+            ignore cancel website request (pending's id) in state
+        set pending to next
     set program to state's programs + index
     if program's deadline != 0:
         ignore cancel website request (program's deadline) in state
@@ -14,6 +20,7 @@ to [notify website program] {integer:index} with result {integer:result} in {a p
     set program's result to result
     set program's executing to false
     set program's paused to false
+    set program's pause to 0
     set program's resume at entry to false
     present website program controls index in state
     if program's finished != (0 as a pointer):
