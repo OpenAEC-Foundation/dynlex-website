@@ -18,6 +18,9 @@ to receive website [execution start] {a pointer to JSON value:message} in {a poi
             set description to the item at index in (the website program descriptions)
             require condition (program's executing = false) reporting "Program execution started twice"
             set program's executing to true
+            if description's controls != "":
+                show UI workbench output for (the source editor of website program index in state)
+            present website program controls index in state
             if program's deadline != 0:
                 ignore cancel website request (program's deadline) in state
                 set program's deadline to 0

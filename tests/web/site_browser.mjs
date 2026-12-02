@@ -5,6 +5,7 @@ import {verifyStudioGeometry,verifyStudioShell} from './studio_layout_checks.mjs
 import {studioMenu,studioToolbar} from './studio_controls.mjs';
 import {verifyRunControls} from './studio_run_controls_checks.mjs';
 import {verifyVisualRepairs} from './site_visual_repair_checks.mjs';
+import {verifyInlineExecution} from './site_inline_execution_checks.mjs';
 import {verifyDrawingControls} from './site_drawing_controls_checks.mjs';
 import {verifyStudioProject} from './studio_project_checks.mjs';
 import {verifyContextualEditorActions,verifyDebugLibrarySource,verifyContextualInstances,verifyImportedSourceAfterImportError} from './source_context_checks.mjs';
@@ -434,6 +435,8 @@ try {
       assert(traceComplete,'Chrome did not finish the requested trace');
       await fs.writeFile('.cache/farm-browser-trace.json',JSON.stringify({traceEvents}));
     }
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'inline-execution') {
+    await verifyInlineExecution({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'drawing-controls') {
     await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await command('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/index.html`});
@@ -705,7 +708,7 @@ try {
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await studioToolbar({controls,evaluate,command,waitFor},'Pause');
   await studioToolbar({controls,evaluate,command,waitFor},'Run');
-  for (const scene of ['event-horizon', 'canyon-rim', 'nano-choreography', 'endless-terrain']) {
+  for (const scene of ['event-horizon', 'canyon-rim', 'nano-choreography']) {
     const url = '/ide/index.html?' + new URLSearchParams({ mode: 'shader', scene });
     await evaluate(`window.siteProbe.texts.length = 0; history.pushState(null, '', ${JSON.stringify(url)}); dispatchEvent(new PopStateEvent('popstate'))`);
     await waitFor(`window.siteProbe.texts.includes(${JSON.stringify(scene + '.dl')}) && window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))`);

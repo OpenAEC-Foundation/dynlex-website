@@ -5,22 +5,16 @@ import drawing_source.dl
 
 the homepage drawing program means: the website program for source "Square drawing"
 
-to present homepage drawing controls in {a pointer to website state:state}:
-    set program to state's programs + the homepage drawing program
-    set the value of "Drawing execution controls" in (state's view's instance) to (0 if program's phase = 0, else 1)
-
 to start the homepage drawing {integer:index} in {a pointer to website state:state}:
     ignore index
     set state's drawing's scheduled to false
     set the text of "Drawing diagnostics" in (state's view's instance) to ""
-    present homepage drawing controls in state
 
 to finish the homepage drawing {integer:index} in {a pointer to website state:state}:
     set program to state's programs + index
-    present homepage drawing controls in state
     if program's result != 1:
         return nothing
-    parse (program's output) as JSON and set parsed to it
+    parse (program's data) as JSON and set parsed to it
     set error to the string form of "The drawing program did not produce a drawing"
     if parsed succeeded:
         set error to the error in UI vector JSON (parsed's value)
@@ -36,11 +30,6 @@ to finish the homepage drawing {integer:index} in {a pointer to website state:st
 
 to initialize the homepage drawing in {a pointer to website state:state}:
     set index to the homepage drawing program
-    set description to the item at index in (the website program descriptions)
-    configure the website source editor "Square drawing" named (the string form of (description's filename)) prefixed by (the string form of (description's prefix)) using UI CPU analysis in state
-    set editor to the UI source editor labeled "Square drawing" in (state's language)
-    set editor's diagnostics to the control labeled "Drawing diagnostics" in (state's view's instance)
-    set editor's clean text and editor's ready text to ""
     set (state's programs + index)'s started to (the function named "start the homepage drawing $ in $") as a pointer
     set (state's programs + index)'s finished to (the function named "finish the homepage drawing $ in $") as a pointer
     set state's drawing's revision to -1
@@ -62,10 +51,10 @@ to advance the homepage drawing in {a pointer to website state:state}:
             stop the homepage drawing in state
         return nothing
     set view to state's view
-    set canvas to the UI layout labeled "Ten squares preview" in (view's layout)
+    set editor to the UI source editor labeled "Square drawing" in (state's language)
+    set canvas to the UI layout for element (editor's node) in (view's layout)
     if canvas's paint generation != view's paint count:
         return nothing
-    set editor to the UI source editor labeled "Square drawing" in (state's language)
     set revision to editor's document's project's revision
     if revision != state's drawing's revision:
         stop the homepage drawing in state
@@ -74,7 +63,12 @@ to advance the homepage drawing in {a pointer to website state:state}:
         set state's drawing's deadline to view's seconds + 0.65
     if state's drawing's scheduled:
         if view's seconds >= state's drawing's deadline:
-            run the homepage drawing in state
+            set busy to false
+            loop index from 0 to (the length of (the website program descriptions)):
+                if (index != (the homepage drawing program)) and ((state's programs + index)'s phase != 0):
+                    set busy to true
+            if busy = false:
+                run the homepage drawing in state
         else:
             animate UI view view
 

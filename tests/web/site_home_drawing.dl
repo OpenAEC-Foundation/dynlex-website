@@ -21,7 +21,8 @@ set state's services to the browser UI service provider
 set instance's state to (the address of state) as a pointer
 prepare website fixture editors in (the address of state)
 show page "/index.html" in (the address of instance)
-set canvas to the UI layout labeled "Ten squares preview" in (view's layout)
+set {drawing editor} to the UI source editor labeled "Square drawing" in (state's language)
+set canvas to the UI layout for element (drawing editor's node) in (view's layout)
 set view's paint count and canvas's paint generation to 1
 set index to the homepage drawing program
 set editor to the UI source editor labeled "Square drawing" in (state's language)
@@ -42,13 +43,21 @@ receive website compilation response for index in (the address of state)
 free response
 set recorded to a UI vector drawing sized 1000 by 128 painted by ((the function named "paint a drawing result $") as a pointer)
 set encoded to the JSON form of UI vector drawing (the address of recorded)
-set (state's programs + index)'s output to the compact JSON form of encoded
+set data to the compact JSON form of encoded
 free encoded
 release UI vector drawing (the address of recorded)
-set response to drawing reply "{\"milliseconds\":2}"
+set start to a JSON object containing [JSON number "invocation" is ((state's programs + index)'s invocation)]
+receive website execution start start in (the address of state)
+free start
+set notification to a JSON object containing [JSON number "invocation" is ((state's programs + index)'s invocation), JSON text "output" is "Printed alongside the squares.\n"]
+receive website program output notification in (the address of state)
+free notification
+require condition (editor's workbench's output started) reporting "The IDE did not open its output when execution started"
+set response to a JSON object containing [JSON number "milliseconds" is 2, JSON child "files" is (a JSON object containing [JSON text "/drawing.json" is data])]
 receive website execution response for index in (the address of state)
 free response
 require condition (state's drawing's picture's count = 6) reporting "The compiled drawing did not replace the preview geometry"
+require condition ((the UI value for (the control labeled "Drawing output" in (the address of instance)) in (the address of instance))'s text = "Printed alongside the squares.\n") reporting "Drawing data consumed ordinary IDE output"
 require condition ((the UI value for (the control labeled "Drawing status" in (the address of instance)) in (the address of instance))'s text = "") reporting "The completed drawing retained a redundant status bar"
 require condition ((the value of "Drawing execution controls" in (the address of instance)) = 0) reporting "The finished drawing retained Stop"
 set the text of "Square drawing" in (the address of instance) to "loop x from 0 to 3:\n    draw a square at x 12 * x y 0 with width 10 and height 10\n"

@@ -25,17 +25,25 @@ export async function verifyWorkers(base = new URL('/', location.href)) {
     require(result.status === 0, JSON.stringify(result));
     const chunks = [], events = [];
     enterPhase('first execution');
-    await provider.services.program({ artifact: result.artifact, invocation: 1, outputLimit: 1024 },
+    await provider.services.program({ artifact: result.artifact, invocation: 1, outputLimit: 1024, resultFiles: [] },
       { signal, emit: event => { events.push(event.type); if(event.type==='program-output') chunks.push(event.output); } });
     require(chunks.join('') === '42\n', 'The isolated program lost its output');
     require(events[0]==='program-started' && events.filter(type=>type==='program-started').length===1,
       'A program did not announce its execution boundary before output');
+    enterPhase('separate structured results');
+    const exported = await compile('import lib/filesystem.dl\nwrite (the string form of "{\\\"vertices\\\":[1,2,3]}") to the file at "/drawing.json"\nprint line "Printed in the IDE."\n');
+    require(exported.status===0,JSON.stringify(exported));
+    const consoleOutput=[];
+    const exportedResult=await provider.services.program({artifact:exported.artifact,invocation:7,outputLimit:1024,resultFiles:['/drawing.json']},
+      {signal,emit:event=>{if(event.type==='program-output')consoleOutput.push(event.output);}});
+    require(consoleOutput.join('')==='Printed in the IDE.\n','Structured results consumed normal console output');
+    require(JSON.parse(exportedResult.files['/drawing.json']).vertices.join(',')==='1,2,3','The worker lost a requested text artifact');
     enterPhase('output limit');
     const verbose = await compile('import lib/std.dl\nprint line "Too much output."\n');
     require(verbose.status === 0, JSON.stringify(verbose));
     let outputFailure;
     try {
-      await provider.services.program({ artifact: verbose.artifact, invocation: 2, outputLimit: 4 },
+      await provider.services.program({ artifact: verbose.artifact, invocation: 2, outputLimit: 4, resultFiles: [] },
         {signal,emit(){}});
     } catch (error) { outputFailure=error.message; }
     require(outputFailure==='An error occurred. Check the log.',
@@ -52,7 +60,7 @@ export async function verifyWorkers(base = new URL('/', location.href)) {
     const infinite = await compile('import lib/std.dl\nloop while true:\n    ignore 1\n');
     require(infinite.status === 0, JSON.stringify(infinite));
     const stop = new AbortController();
-    const running = provider.services.program({ artifact: infinite.artifact, invocation: 3, outputLimit: 1024 },
+    const running = provider.services.program({ artifact: infinite.artifact, invocation: 3, outputLimit: 1024, resultFiles: [] },
       { signal: stop.signal, emit() {} });
     let heartbeat = false;
     setTimeout(() => { heartbeat = true; stop.abort(); }, 150);
@@ -69,7 +77,7 @@ export async function verifyWorkers(base = new URL('/', location.href)) {
       entry: 'main.dl', debugged: true, sources: { 'main.dl': debugSource } }, { signal });
     require(debugged.status === 0, JSON.stringify(debugged));
     const pauses = [], waiters = [], debugOutput = [];
-    const debugRun = provider.services.program({ artifact: debugged.artifact, invocation: 4, outputLimit: 1024 },
+    const debugRun = provider.services.program({ artifact: debugged.artifact, invocation: 4, outputLimit: 1024, resultFiles: [] },
       { signal, emit(event) {
         if (event.type === 'program-output') debugOutput.push(event.output);
         if (event.type === 'program-paused') {
@@ -100,7 +108,7 @@ export async function verifyWorkers(base = new URL('/', location.href)) {
       sources: { 'main.dl': 'import lib/std.dl\nto get increased number:\n    return number + 1\nset answer to increased 7\nprint line answer\n' } }, { signal });
     require(pure.status === 0, JSON.stringify(pure));
     const pureEvents = [], pureWaiting = [], pureOutput = [];
-    const pureRunning = provider.services.program({ artifact: pure.artifact, invocation: 6, outputLimit: 1024 },
+    const pureRunning = provider.services.program({ artifact: pure.artifact, invocation: 6, outputLimit: 1024, resultFiles: [] },
       { signal, emit(event) {
         if (event.type === 'program-output') pureOutput.push(event.output);
         if (event.type === 'program-paused') {
@@ -124,7 +132,7 @@ export async function verifyWorkers(base = new URL('/', location.href)) {
       debugged: true, sources: { 'main.dl': 'import lib/std.dl\nloop while true:\n    ignore 1\n' } }, { signal });
     require(loopDebug.status === 0, JSON.stringify(loopDebug));
     const loopStop = new AbortController(), loopPauses = [], loopWaiters = [];
-    const loopRunning = provider.services.program({ artifact: loopDebug.artifact, invocation: 5, outputLimit: 1024 },
+    const loopRunning = provider.services.program({ artifact: loopDebug.artifact, invocation: 5, outputLimit: 1024, resultFiles: [] },
       { signal: loopStop.signal, emit(event) {
         if (event.type === 'program-paused') {
           if (loopWaiters.length) loopWaiters.shift()(event); else loopPauses.push(event);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {recordWebsiteProgram} from './recording_runtime.mjs';
 const result=await recordWebsiteProgram(process.argv[2],{allocationLimit:4*1024*1024});
-const drawing=JSON.parse(result.output);
+const drawing=JSON.parse(new TextDecoder().decode(result.files.get('/drawing.json').data));
 assert.equal(drawing.width,120);
 assert.equal(drawing.height,16);
 assert(drawing.vertices.length>12*6,'The circle did not produce curved geometry');

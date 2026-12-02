@@ -58,6 +58,9 @@ to follow website link {a pointer to UI instance:instance}:
         if destination = description's run action:
             run website program index in state
             return nothing
+        if (destination = description's pause action) or (destination = description's resume action):
+            send website program command (the string form of ("pause" if destination = description's pause action, else "continue")) for index in state
+            return nothing
         if destination = description's stop action:
             stop website program index in state
             return nothing

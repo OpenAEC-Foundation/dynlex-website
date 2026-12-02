@@ -1,6 +1,6 @@
 import ../home/appearance.dl
 import ../home/drawing_source.dl
-import ../home/drawing_controls.dl
+import ../programs/views.dl
 
 website page home page at "/index.html" titled "DynLex — Human words. Machine speed." described "C++-level performance. Easier than Python. A language you can shape, from readable programs to live GPU shaders.":
     region "motion" using hero appearance:
@@ -21,7 +21,7 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 paragraph "def square(value):\n    return value * value\n\nprint(square(8))" using homepage code text appearance
             region "Square field source" using card appearance:
                 paragraph "DynLex" using signal appearance
-                source pane "Square field" containing "import lib/std.dl\n\nsquare value means: value * value\n\nprint line square 8" using homepage code appearance
+                runnable source pane (the website square value program description) containing "import lib/std.dl\n\nsquare value means: value * value\n\nprint line square 8" using homepage code appearance
                 link "Try this in Studio" to "action:open-square" using link appearance
 
     region "performance" using homepage dark appearance:
@@ -54,11 +54,7 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
                 paragraph "glBegin(GL_QUADS);\nfor (int i = 0; i < 10; ++i) {\n    float x = 12 * i;\n    glVertex2f(x, 0);\n    glVertex2f(x + 10, 0);\n    glVertex2f(x + 10, 10);\n    glVertex2f(x, 10);\n}\nglEnd();" using homepage code text appearance
             region "DynLex drawing" using card appearance:
                 paragraph "DynLex" using signal appearance
-                region "Drawing workbench" using homepage drawing workbench appearance:
-                    source pane "Square drawing" containing the homepage drawing source with commands (the homepage drawing commands) using homepage drawing editor appearance
-                    surface "Ten squares preview" using homepage squares appearance
-                    paragraph "Drawing status" containing "" using homepage drawing status appearance
-                    read only text surface "Drawing diagnostics" containing "" using homepage drawing diagnostics appearance
+                the homepage drawing IDE
                 link "Inspect the drawing source" to "/source/index.html#drawing" using link appearance
         paragraph "Try circle or triangle in place of square. Change the coordinates and watch it redraw." using homepage light note appearance
         region "Graphics invitation" using columns appearance:
@@ -73,11 +69,11 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
         region "Vocabulary lab" using homepage panel appearance:
             tab group "Vocabulary" using vocabulary tabs appearance:
                 tab "Define":
-                    source pane "Vocabulary definition" containing "import lib/std.dl\n\nto show line message: print line message\n\nshow line \"The sketch is alive.\"" using code appearance
+                    runnable source pane (the website vocabulary definition program description) containing "import lib/std.dl\n\nto show line message: print line message\n\nshow line \"The sketch is alive.\"" using code appearance
                 tab "Call":
-                    source pane "Vocabulary call" containing "import lib/std.dl\n\nto show line message: print line message\n\nshow line \"The sketch is alive.\"" using code appearance
+                    runnable source pane (the website vocabulary call program description) containing "import lib/std.dl\n\nto show line message: print line message\n\nshow line \"The sketch is alive.\"" using code appearance
                 tab "Remix":
-                    source pane "Vocabulary remix" containing "import lib/std.dl\n\nto show line message: print line message\n\nto announce line message: show line message\n\nannounce line \"The sketch is alive.\"" using code appearance
+                    runnable source pane (the website vocabulary remix program description) containing "import lib/std.dl\n\nto show line message: print line message\n\nto announce line message: show line message\n\nannounce line \"The sketch is alive.\"" using code appearance
             link "Try these phrases in Studio" to "action:open-vocabulary" using homepage link appearance
 
     region "studio" using homepage light appearance:

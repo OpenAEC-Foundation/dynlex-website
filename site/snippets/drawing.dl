@@ -1,5 +1,6 @@
 # The editor imports this setup; the visible program contains only drawing commands.
 import ../packages/dynlex-ui/ui/vector_json.dl
+import lib/filesystem.dl
 
 class:
     patterns:
@@ -23,7 +24,8 @@ class:
             decrement owner's references
             if owner's references = 0:
                 set data to the JSON form of UI vector drawing (the address of (owner's canvas's drawing))
-                print line the compact JSON form of data
+                write (the compact JSON form of data) to the file at "/drawing.json" and set written to it
+                require condition (written succeeded) reporting "Could not publish the drawing result"
                 free data
                 close UI vector canvas (owner's canvas)
                 deallocate owner

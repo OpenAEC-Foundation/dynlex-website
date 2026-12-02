@@ -1,7 +1,6 @@
-# Canvas-independent scene clocks, uniforms and camera-grid geometry.
+# Canvas-independent scene clocks, uniforms and packaged geometry.
 import types.dl
 import program.dl
-import terrain.dl
 import ../packages/dynlex-ui/ui/shaders.dl
 import ../packages/dynlex-ui/ui/invalidation.dl
 import lib/json_builders.dl
@@ -33,15 +32,6 @@ to get the rendered website shader {a pointer to website shader view:scene} size
     if scene's texture's resource != (0 as a pointer):
         if ((scene's texture's width = width) and (scene's texture's height = height)) and (scene's rendered seconds = scene's seconds):
             return scene's texture
-    if scene's geometry's kind = 1:
-        if width != scene's mesh width:
-            set mesh to a perspective terrain mesh from (scene's geometry) at width pixels
-            set UI shader (scene's resource) pass 0 in view vertex buffer 0 from (mesh's vertices as a pointer) spanning (mesh's vertex count * 16) bytes
-            set UI shader (scene's resource) pass 0 in view to indices (mesh's indices) counting (mesh's index count)
-            set draws to [a UI shader draw counting (mesh's index count) instanced 1 starting at 0 with vertex offset 0 and instance offset 0 indexed true]
-            set UI shader (scene's resource) pass 0 in view to draws (draws + 0) counting 1
-            release mesh
-            set scene's mesh width to width
     supply website shader inputs to (scene's resource) using (scene's program) at (scene's seconds) sized width by height in view
     set scene's texture to a UI texture from shader (scene's resource) sized width by height in view
     set scene's rendered seconds to scene's seconds

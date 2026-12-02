@@ -1,0 +1,81 @@
+import ../../site/packages/dynlex-ide/editor/runnable.dl
+import ../../site/programs/views.dl
+import ../../site/packages/dynlex-ui/ui/document_layout.dl
+
+appearance fixture code appearance:
+    height is 200
+
+the fixture actions means: @intrinsic("construct", UI source execution actions, "Run", "Stop", "Stop", "run", "stop", "pause", "resume", "run")
+the first fixture description means: @intrinsic("construct", UI runnable editor description, "First source", "First output", "First problems", "First status", "First commands", the fixture actions)
+the second fixture description means: @intrinsic("construct", UI runnable editor description, "Second source", "Second output", "Second problems", "Second status", "Second commands", the fixture actions)
+
+document first IDE fixture:
+    runnable IDE (the first fixture description) containing "print line 1" with preview (the empty UI source commands) using fixture code appearance running UI source action appearance stopping UI source action appearance
+
+document second IDE fixture:
+    runnable IDE (the second fixture description) containing "print line 2" with preview (the empty UI source commands) using fixture code appearance running UI source action appearance stopping UI source action appearance
+
+document configured IDE fixture:
+    runnable source pane (the website square value program description) containing "print line 64" using fixture code appearance
+
+document sized IDE fixture:
+    first IDE fixture
+    second IDE fixture
+
+set configured to configured IDE fixture
+require condition ((the UI element labeled "Square field output" in configured) != (0 as UI reference)) reporting "A declarative IDE configuration did not create its own console"
+set first to first IDE fixture
+set second to second IDE fixture
+require condition (first != second) reporting "The IDE component reused another instance's identity"
+set a to the UI element labeled "First source" in first
+set b to the UI element labeled "Second source" in second
+require condition ((a != (0 as UI reference)) and (b != (0 as UI reference))) reporting "The IDE component lost a source editor"
+require condition (a != b) reporting "Two IDE instances share their editor"
+require condition ((the UI element labeled "First output" in first) != (the UI element labeled "Second output" in second)) reporting "Two IDE instances share their output"
+for each caption in ["Workbench files", "Workbench debug", "Run", "Stop"]:
+    require condition ((the UI element labeled caption in first) != (the UI element labeled caption in second)) reporting "Two IDE instances share a panel or command"
+# Component bounds, rather than the browser window, decide whether tabs appear.
+set instance to an instance of sized IDE fixture
+set workspace to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+set view to a new UI view
+set view's instance to the address of instance
+set view's width to 1600
+set view's height to 1000
+set view's layout to a document UI layout for (instance's description) inside (instance's description)
+set lefteditor to the UI source editor labeled "First source" in workspace
+set righteditor to the UI source editor labeled "Second source" in workspace
+set leftlayout to the UI layout for element (lefteditor's node) in (view's layout)
+set rightlayout to the UI layout for element (righteditor's node) in (view's layout)
+present UI workbenches in workspace using (the address of view)
+set leftlayout's bounds' width to 800.0
+set leftlayout's bounds' height to 400.0
+set rightlayout's bounds' width to 400.0
+set rightlayout's bounds' height to 200.0
+present UI workbenches in workspace using (the address of view)
+set wide to lefteditor's workbench's node
+set compact to righteditor's workbench's node
+require condition ((the UI value for (lefteditor's workbench's selector) in (the address of instance))'s number = 0) reporting "An initially unmeasured IDE exposes Output before running"
+require condition ((the UI value for (the UI element labeled "Workbench panel tabs" in wide) in (the address of instance))'s number = 0) reporting "A large IDE has no panel tabs"
+for each caption in ["Workbench panel tabs", "Workbench panel body", "Workbench output tab"]:
+    require condition ((the UI value for (the UI element labeled caption in compact) in (the address of instance))'s number = -1) reporting "A small idle IDE exposes panels"
+show UI workbench panel 0 for righteditor
+require condition ((the UI value for (the UI element labeled "Workbench panel body" in compact) in (the address of instance))'s number = 0) reporting "An explicit Files command cannot immediately focus its panel"
+set righteditor's workbench's panel requested to false
+show UI workbench output for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (the UI element labeled "Workbench panel body" in compact) in (the address of instance))'s number = 0) reporting "A small running IDE hides its output"
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 3) reporting "Execution did not select the IDE console"
+require condition (lefteditor's workbench's output started = false) reporting "Execution changed another IDE's panels"
+show UI workbench debug information for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 1) reporting "A compact paused IDE hides its debugger"
+clear UI workbench debug information for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 3) reporting "A compact resumed IDE retains its debugger"
+show UI workbench panel 0 for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 0) reporting "A compact IDE cannot open its files explicitly"
+release UI layout (view's layout)
+free UI source workspace workspace
+close the address of instance
+print line "IDE components retain independent source and output controls."

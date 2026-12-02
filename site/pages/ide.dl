@@ -1,0 +1,5 @@
+import ../patterns.dl
+import ../packages/dynlex-ide/studio/workspace.dl
+
+website page IDE page at "/ide/index.html" titled "DynLex Studio" described "Write, compile and run DynLex programs in the browser.":
+    DynLex IDE

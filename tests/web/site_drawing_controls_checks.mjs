@@ -23,10 +23,10 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
   }
   const bar=await evaluate(header),run=bar.icons.at(-1);
   await command('Input.dispatchMouseEvent',{type:'mouseMoved',x:run.x,y:run.y});
-  await waitFor('window.colorProbe.some(item=>item.text.trim()==="Run drawing")');
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="Run")');
   await controls.click(bar.file.x+60,bar.file.y+55);
   await controls.key('KeyA','a',65,2);
-  const source='loop x from 0 to 3:\n    draw a square at x 12 * x y 0 with width 10 and height 10\n';
+  const source='print line "Drawing console."\nloop x from 0 to 3:\n    draw a square at x 12 * x y 0 with width 10 and height 10\n';
   await command('Input.insertText',{text:source});
   await waitFor(`document.querySelector('textarea').value===${JSON.stringify(source)}`);
   await waitFor('window.siteProbe.drawingVertices===18',{timeout:120000});
@@ -37,6 +37,7 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
     await waitFor('window.siteProbe.drawingVertices'+vertices,{timeout:120000});
     await capture('drawing-live-'+shape);
   }
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="Drawing console.")');
   const output=await evaluate('window.siteProbe.programOutput.length');
   const current=await evaluate(header),button=current.icons.at(-1);
   await controls.click(button.x,button.y);

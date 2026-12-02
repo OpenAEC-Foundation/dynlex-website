@@ -1,0 +1,4 @@
+import ../../site/programs/views.dl
+set component to the homepage drawing IDE
+require condition ((the UI element labeled "Drawing output" in component) != (0 as UI reference)) reporting "The drawing IDE has no console"
+print line "Drawing IDE configuration is declarative."

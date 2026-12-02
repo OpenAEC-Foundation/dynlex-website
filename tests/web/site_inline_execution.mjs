@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {recordWebsiteProgram} from './recording_runtime.mjs';
+const result=await recordWebsiteProgram(process.argv[2],{cancelRequest:()=>{}});
+assert.equal(result.output,'All runnable examples own execution controls and defer their IDE output until execution.\n');
+const builds=result.requests.filter(item=>item.service==='compiler');
+assert.equal(builds.length,5);
+assert(builds.every(item=>item.payload.debugged===true));
+const commands=result.requests.flatMap((item,index)=>item.service==='debugger'?[index+1]:[]);
+assert.equal(commands.length,5);
+assert(commands.every(id=>result.cancelled.includes(id)),'Stop must cancel each IDE debugger command');
+console.log('All embedded examples bind the shared IDE runner, toolbar and deferred output.');

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {recordWebsiteProgram} from './recording_runtime.mjs';
 
-const {output,requests,allocations}=await recordWebsiteProgram(process.argv[2],{allocationLimit:4*1024*1024});
-const drawing=JSON.parse(output);
+const {files,output,requests,allocations}=await recordWebsiteProgram(process.argv[2],{allocationLimit:4*1024*1024});
+const drawing=JSON.parse(new TextDecoder().decode(files.get('/drawing.json').data));
+assert.equal(output,"Console output stays separate from the drawing.\n");
 assert.equal(drawing.width,120);
 assert.equal(drawing.height,16);
 assert.equal(drawing.vertices.length,60*6,'The authored loop did not draw ten squares');

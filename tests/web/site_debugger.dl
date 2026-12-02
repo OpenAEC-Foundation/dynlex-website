@@ -28,9 +28,9 @@ receive website compilation compiled for 2 in (the address of state)
 free compiled
 set editor to the UI source editor labeled "IDE source" in (state's language)
 set paused to fixture JSON "{\"type\":\"program-paused\",\"reason\":\"step\",\"invocation\":1,\"pause\":1,\"frames\":[{\"name\":\"main\",\"uri\":\"file:///workspace/main.dl\",\"range\":{\"start\":{\"line\":1,\"character\":0},\"end\":{\"line\":1,\"character\":18}},\"variables\":[{\"uri\":\"file:///workspace/main.dl\",\"range\":{\"start\":{\"line\":0,\"character\":4},\"end\":{\"line\":0,\"character\":11}},\"name\":\"counter\",\"type\":\"integer\",\"value\":\"1\",\"reference\":0,\"children\":0},{\"name\":\"items\",\"type\":\"array\",\"value\":\"array [2]\",\"reference\":7,\"children\":2}]}]}"
-receive Studio debug notification paused in (the address of state)
+receive website program debug notification paused in (the address of state)
 free paused
-require condition (state's studio debug's paused) reporting "The debugger did not publish its pause"
+require condition ((state's programs + 2)'s paused) reporting "The debugger did not publish its pause"
 require condition (state's language's tools' runtime values != (0 as a pointer to JSON value)) reporting "Paused values were not connected to hover"
 set hover to fixture JSON "{\"contents\":\"integer = 9\",\"dynlexVariable\":{\"uri\":\"file:///workspace/main.dl\",\"range\":{\"start\":{\"line\":0,\"character\":4},\"end\":{\"line\":0,\"character\":11}}}}"
 require condition ((the UI paused hover text of hover using (state's language's tools' runtime values)) = "counter: integer\nPaused value: 1") reporting "Hover showed an inferred value instead of the selected frame's value"
@@ -42,7 +42,7 @@ free reply
 require condition (state's studio debug's rows' length = 4) reporting "Variable expansion did not retain its child rows"
 request Studio debug variables 7 starting at 2 in (the address of state)
 send Studio debug command (the string form of "over") in (the address of state)
-require condition ((state's studio debug's query = 0) and (state's studio debug's paused = false)) reporting "Resume retained an inspection request"
+require condition ((state's studio debug's query = 0) and ((state's programs + 2)'s paused = false)) reporting "Resume retained an inspection request"
 require condition (state's language's tools' runtime values = (0 as a pointer to JSON value)) reporting "Resume retained stale hover values"
 stop website program 2 in (the address of state)
 present Studio chrome in (the address of state)

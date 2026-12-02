@@ -20,8 +20,12 @@ try {
   assert(Object.hasOwn(sources,'snippets/drawing.dl'));
   assert(!Object.hasOwn(sources,'site/snippets/drawing.dl'));
   const request=path.join(temporary,'request.json');
-  await fs.writeFile(request,JSON.stringify({sources,jobs:cases.map(([name,entry])=>({entry,kind:'wasm',output:name+'.wasm'}))}));
+  await fs.writeFile(request,JSON.stringify({sources,jobs:cases.flatMap(([name,entry])=>[
+    {entry,kind:'wasm',output:name+'.wasm'},
+    {entry,kind:'wasm',debugged:true,output:name+'.debugged.wasm'}
+  ])}));
   execFileSync(process.execPath,[compilerPath('scripts/compile_project.mjs'),request,temporary],{stdio:'inherit',timeout:120000});
   for(const [name] of cases) execFileSync(process.execPath,[fileURLToPath(new URL('./'+name+'.mjs',import.meta.url)),path.join(temporary,name+'.wasm')],{stdio:'inherit',timeout:10000});
-  console.log('The published SDK compiles and runs the live drawing without website-internal package paths.');
+  for(const [name] of cases) assert(WebAssembly.validate(await fs.readFile(path.join(temporary,name+'.debugged.wasm'))),'The live drawing must compile with Pause and debug instrumentation');
+  console.log('The published SDK runs ordinary drawing output and compiles its Pause/debug mode without website-internal paths.');
 } finally {await fs.rm(temporary,{recursive:true,force:true});}

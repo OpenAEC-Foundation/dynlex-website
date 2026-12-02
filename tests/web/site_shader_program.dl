@@ -29,27 +29,19 @@ set draws to the JSON member named "draws" in first
 require condition (((the JSON member named "vertexBuffers" in first)'s length = 0) and ((the JSON number named "count" in (the JSON value at index 0 in draws)) = 3.0)) reporting "The fullscreen draw was not explicit."
 require condition ((first has JSON member named "geometry") = false) reporting "The obsolete geometry descriptor survived."
 free program
-set linked to the linkage of endless terrain using stages stored as "url"
-require condition (linked succeeded) reporting "The terrain shader did not link"
-set program to linked's program
-set first to the JSON value at index 0 in (the JSON member named "passes" in program)
-require condition ((the JSON member named "depth" in first) is not JSON null) reporting "Terrain lost depth testing"
-require condition (the JSON boolean named "depthWrite" in (the JSON value at index 0 in (the JSON member named "pipelines" in first))) reporting "Terrain stopped writing depth"
-require condition ((the JSON member named "uniforms" in first)'s length = 2) reporting "Shared vertex/fragment uniform bindings were duplicated"
-require condition ((the JSON text named "kind" in (the JSON member named "webgl" in (the JSON member named "vertex" in first))) = "url") reporting "A packaged shader lost its URL source"
-set buffers to the JSON member named "vertexBuffers" in first
-set layout to the JSON value at index 0 in buffers
-require condition (((the JSON number named "arrayStride" in layout) = 16.0) and ((the JSON text named "stepMode" in layout) = "vertex")) reporting "Terrain lost its explicit vertex layout."
-require condition (((the JSON member named "source" in layout) is JSON null) and ((the JSON member named "draws" in first)'s length = 0)) reporting "Dynamic terrain acquired an invented vertex source or draw count."
-free program
-set linked to the linkage of canyon rim using stages stored as "source"
+set linked to the linkage of canyon rim using stages stored as "url"
 require condition (linked succeeded) reporting "The indexed landscape did not link"
 set program to linked's program
 set passes to the JSON member named "passes" in program
 require condition (passes's length = 1) reporting "The landscape must render in one pass"
 set first to the JSON value at index 0 in passes
 require condition ((the JSON member named "depth" in first) is not JSON null) reporting "The landscape lost depth testing"
+require condition (the JSON boolean named "depthWrite" in (the JSON value at index 0 in (the JSON member named "pipelines" in first))) reporting "The landscape stopped writing depth"
+require condition ((the JSON member named "uniforms" in first)'s length = 2) reporting "Shared vertex/fragment uniform bindings were duplicated"
+require condition ((the JSON text named "kind" in (the JSON member named "webgl" in (the JSON member named "vertex" in first))) = "url") reporting "A packaged shader lost its URL source"
 set buffer to the JSON value at index 0 in (the JSON member named "vertexBuffers" in first)
+require condition (((the JSON number named "arrayStride" in buffer) = 16.0) and ((the JSON text named "stepMode" in buffer) = "vertex")) reporting "The landscape lost its explicit vertex layout"
+require condition ((the JSON member named "draws" in first)'s length = 0) reporting "The landscape acquired an invented draw count"
 require condition ((the JSON text named "source" in buffer) = "assets/shaders/geometry/canyon-rim.f32") reporting "The landscape lost its vertex source"
 require condition ((the JSON text named "indices" in first) = "assets/shaders/geometry/canyon-rim.u32") reporting "The landscape lost its index source"
 free program
@@ -69,11 +61,11 @@ require condition ((the JSON member named "indices" in second) is JSON null) rep
 free program
 set vertex to the JSON member named "vertex" in stages
 add (a JSON object containing [JSON text "name" is "Normal", JSON number "location" is 1, JSON text "format" is "float32x3"]) to the JSON array (the JSON member named "vertexInputs" in vertex)
-set linked to the linkage of endless terrain using stages stored as "source"
+set linked to the linkage of canyon rim using stages stored as "source"
 require condition (linked failed) reporting "A preview shader input had no provider but linked anyway."
 free stages
 set stages to a JSON object containing [JSON child "fragment" is (test shader stage "fragment" with 2), JSON child "vertex" is (test shader stage "vertex" with 3)]
-set linked to the linkage of endless terrain using stages stored as "source"
+set linked to the linkage of canyon rim using stages stored as "source"
 require condition (linked failed) reporting "A uniform acquired two bindings without a link error"
 require condition (linked's error != "") reporting "A failed shader linkage lost its error"
 free stages

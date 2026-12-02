@@ -9,6 +9,8 @@ export async function verifyStudioGeometry({command,evaluate,waitFor,controls,ca
   await verifySourceCallColor({waitFor,text:'print line'});
   const source=await evaluate('window.colorProbe.find(item=>item.text.trim().startsWith("import"))');
   const inspector=await evaluate('window.colorProbe.find(item=>item.text.trim()==="Workspace")');
+  await capture('studio-measured-layout');
+  assert(inspector,'The desktop IDE must show its Files panel: '+JSON.stringify(await evaluate('window.colorProbe.map(item=>({text:item.text,x:item.x,y:item.y}))')));
   assert(source.y<260,'The workspace must start near the app toolbar');
   assert(inspector.x>900,'The inspector must leave most of the width for the editor');
   assert(!await evaluate('window.colorProbe.some(item=>item.text.includes("Working ideas."))'));

@@ -11,23 +11,11 @@ to get the JSON description of {shader geometry:geometry}:
             JSON text "indices" is (geometry's indices),
             JSON text "metadata" is (geometry's metadata)
         ]
-    if geometry's kind = 2:
-        return a JSON object containing [
-            JSON text "kind" is "points",
-            JSON text "path" is (geometry's path),
-            JSON text "metadata" is (geometry's metadata)
-        ]
+    require condition (geometry's kind = 2) reporting "Unknown packaged shader geometry"
     return a JSON object containing [
-        JSON text "kind" is "terrain",
-        JSON number "referenceWidth" is (geometry's reference width),
-        JSON number "near" is (geometry's near),
-        JSON number "far" is (geometry's far),
-        JSON number "terrainRows" is (geometry's terrain rows),
-        JSON number "terrainNear" is (geometry's terrain near columns),
-        JSON number "terrainFar" is (geometry's terrain far columns),
-        JSON number "waterRows" is (geometry's water rows),
-        JSON number "waterNear" is (geometry's water near columns),
-        JSON number "waterFar" is (geometry's water far columns)
+        JSON text "kind" is "points",
+        JSON text "path" is (geometry's path),
+        JSON text "metadata" is (geometry's metadata)
     ]
 
 set result to a new JSON value of kind the JSON array kind
