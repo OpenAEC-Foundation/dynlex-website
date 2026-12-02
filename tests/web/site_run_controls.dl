@@ -20,7 +20,7 @@ present Studio chrome in (the address of state)
 set editor to the website source editor in (the address of state)
 set header to the UI child at 0 in (editor's pane)
 require condition ((the UI element labeled "Program execution controls" in header) = (the Studio execution toolbar in (the address of state))) reporting "Studio execution commands are outside the source header"
-for each label in ["Toolbar Run", "Toolbar Debug", "Execution preparing", "Execution pause", "Execution resume", "Toolbar Rebuild", "Toolbar Stop", "Toolbar Step over", "Toolbar Step into", "Toolbar Step out"]:
+for each label in ["Toolbar Run", "Toolbar Debug", "Execution preparing", "Execution pause", "Execution resume", "Execution rebuild", "Toolbar Stop", "Toolbar Step over", "Toolbar Step into", "Toolbar Step out"]:
     require condition ((the Studio execution control labeled label in (the address of state))'s rows = 2) reporting "A Studio execution command still displays a caption"
 set shader to the UI source editor labeled "Shader source" in (state's language)
 set other to the UI element labeled "Shader execution controls" in (shader's pane)
