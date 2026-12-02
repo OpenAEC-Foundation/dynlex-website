@@ -64,8 +64,9 @@ export async function verifyStudioShell({command,evaluate,waitFor,controls,captu
   await resizeStudio({command,evaluate,waitFor},1280,900);
   await controls.clickText('import lib/std.dl');
   await controls.key('KeyA','a',65,2);
-  await command('Input.insertText',{text:'unrecognized instruction'});
-  await studioMenu(controls,'View','Problems');
+  await command('Input.insertText',{text:'unrecognized instruction\n\n'});
+  await waitFor('window.colorProbe.some(item=>item.text.trim()==="Problems")');
+  await controls.clickText('Problems');
   const problem=await controls.revealText("main.dl:1:1: This pattern couldn't be resolved");
   await capture('studio-problems');
   await controls.click(problem.x,problem.y);
