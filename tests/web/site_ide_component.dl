@@ -61,6 +61,12 @@ present UI workbenches in workspace using (the address of view)
 require condition ((the UI value for (the UI element labeled "Workbench panel body" in compact) in (the address of instance))'s number = 0) reporting "A small running IDE hides its output"
 require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 3) reporting "Execution did not select the IDE console"
 require condition (lefteditor's workbench's output started = false) reporting "Execution changed another IDE's panels"
+show UI workbench debug information for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 1) reporting "A compact paused IDE hides its debugger"
+clear UI workbench debug information for righteditor
+present UI workbenches in workspace using (the address of view)
+require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 3) reporting "A compact resumed IDE retains its debugger"
 show UI workbench panel 0 for righteditor
 present UI workbenches in workspace using (the address of view)
 require condition ((the UI value for (righteditor's workbench's selector) in (the address of instance))'s number = 0) reporting "A compact IDE cannot open its files explicitly"

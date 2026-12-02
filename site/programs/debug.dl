@@ -10,7 +10,7 @@ to [send website program command] {string:command} [for] {integer:index} [in] {a
     if command != "pause":
         set program's paused to false
         set editor to the source editor of website program index in state
-        set editor's workbench's debug available to false
+        clear UI workbench debug information for editor
     present website program controls index in state
 
 to [present website program controls] {integer:index} [in] {a pointer to website state:state}:
@@ -19,6 +19,8 @@ to [present website program controls] {integer:index} [in] {a pointer to website
         return nothing
     set program to state's programs + index
     set editor to the source editor of website program index in state
+    if program's phase = 0:
+        clear UI workbench debug information for editor
     present runnable IDE files for editor
     set controls to the UI element labeled (description's controls) in (editor's pane)
     present UI execution commands controls active (program's phase != 0) ready (program's executing) pausable (description's pausable) paused (program's paused) stale false in (state's view's instance)
