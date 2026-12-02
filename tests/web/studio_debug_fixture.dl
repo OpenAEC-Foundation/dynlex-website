@@ -12,7 +12,7 @@ document Studio debug fixture:
     code:
         use UI palette (the website colors for false) in this window
     region "Studio" using no UI appearance:
-        IDE workbench named "Studio workspace" editing (debug fixture editors) with panels (IDE panels named "Studio inspector" with files (debug fixture files) debug (debug fixture data) problems (debug fixture problems) output (debug fixture output) help (the empty UI source commands)) using UI workbench appearance
+        IDE workbench named "Studio workspace" editing (debug fixture editors) with panels (IDE panels named "Studio inspector" with files (debug fixture files) debug (debug fixture data) problems (debug fixture problems) output (debug fixture output) help (the empty UI source commands) using UI workbench panels appearance) using UI workbench appearance
         button "Debug program"
         button "Continue debugging"
         button "Pause debugging"
