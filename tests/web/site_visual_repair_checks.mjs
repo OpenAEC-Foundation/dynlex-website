@@ -7,7 +7,7 @@ export async function verifyVisualRepairs({command,evaluate,waitFor,controls,cap
   await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await command('Page.navigate',{url:origin+'/index.html'});
   await waitFor('window.siteProbe?.heroFrames>=1 && window.colorProbe.some(item=>item.text==="Try DynLex")');
-  await clickHomepageShader({evaluate,controls},1);
+  await clickHomepageShader({evaluate,controls},-1);
   await waitFor('window.siteProbe.terrainVertices?.length===12');
   await pause(1800);
   await capture('terrain-sky');

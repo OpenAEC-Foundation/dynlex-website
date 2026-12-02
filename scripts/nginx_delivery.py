@@ -13,7 +13,7 @@ TYPES = {
     'css': 'text/css',
     'svg': 'image/svg+xml',
     'dl|wgsl|glsl': 'text/plain',
-    'f32': 'application/octet-stream',
+    'f32|u32': 'application/octet-stream',
 }
 
 ARCHIVE_URI = r'~^/libraries/[a-z][a-z0-9-]*/[a-f0-9]{64}\.zip(?:\?|$)'

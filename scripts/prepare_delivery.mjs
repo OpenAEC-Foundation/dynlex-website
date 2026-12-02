@@ -12,7 +12,7 @@ async function compress(directory) {
   for(const item of await fs.readdir(directory,{withFileTypes:true})) {
     const file=path.join(directory,item.name);
     if(item.isDirectory()) await compress(file);
-    else if(/\.(wasm|js|mjs|json|svg|css|html|dl|wgsl|glsl|f32)$/.test(file)) {
+    else if(/\.(wasm|js|mjs|json|svg|css|html|dl|wgsl|glsl|f32|u32)$/.test(file)) {
       const bytes=await fs.readFile(file);
       await fs.writeFile(file+'.gz',gzipSync(bytes,{level:9}));
       await fs.writeFile(file+'.br',brotliCompressSync(bytes,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}));

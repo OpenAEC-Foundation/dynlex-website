@@ -75,6 +75,43 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   const application=JSON.parse(await readFile(path.join(directory,'application.json'),'utf8'));
   const scenes=JSON.parse(await readFile(path.join(directory,'assets/shaders/index.json'),'utf8'));
   assertNanoGeometry(scenes.find(scene=>scene.id==='nano-choreography'),directory,root);
+  const canyon=scenes.find(scene=>scene.id==='canyon-rim');
+  const canyonSource=await readFile(path.join(root,canyon.source),'utf8');
+  assert.equal(await readFile(path.join(directory,'assets/shaders/canyon-rim.dl'),'utf8'),canyonSource);
+  assert.equal(snapshot[canyon.source],canyonSource);
+  const [canyonPass]=canyon.program.passes;
+  assert.equal(canyon.program.passes.length,1,'Canyon Rim must use one raster pass');
+  assert.equal(canyonPass.vertexBuffers[0].source,canyon.geometry.path);
+  assert.equal(canyonPass.indices,canyon.geometry.indices);
+  const vertices=await readFile(path.join(directory,canyon.geometry.path));
+  const indices=await readFile(path.join(directory,canyon.geometry.indices));
+  const mesh=JSON.parse(await readFile(path.join(directory,canyon.geometry.metadata),'utf8'));
+  const land=mesh.terrainVertices+mesh.treeVertices;
+  assert.equal(vertices.length,(land+3)*16);
+  assert.equal(indices.length,(mesh.terrainTriangles+mesh.treeTriangles+1)*12);
+  const treeFronts=[0,440,850,1350,1900,2620,3900];
+  const woodedSegments=Array(treeFronts.length-1).fill(0);
+  for(let vertex=mesh.terrainVertices;vertex<land;vertex++){
+    const distance=vertices.readFloatLE(vertex*16+8);
+    const segment=treeFronts.findIndex((front,index)=>distance>=front&&distance<treeFronts[index+1]);
+    if(segment>=0) woodedSegments[segment]++;
+  }
+  assert(woodedSegments.every(count=>count>400),
+    `Canyon Rim needs tree geometry throughout the flight: ${woodedSegments.join(', ')}`);
+  for(let offset=0;offset<indices.length-12;offset+=4)
+    assert(indices.readUInt32LE(offset)<land,'A landscape triangle references the sky or an invalid vertex');
+  for(let index=0;index<3;index++) {
+    assert.equal(indices.readUInt32LE(indices.length-12+index*4),land+index);
+    assert.equal(vertices.readFloatLE((land+index)*16+12),-1);
+  }
+  for(const [name,bytes] of [[canyon.geometry.path,vertices],[canyon.geometry.indices,indices]])
+    for(const extension of ['br','gz'])
+      assert((await stat(path.join(directory,name+'.'+extension))).size<bytes.length,'Missing compressed Canyon Rim geometry');
+  const vertexStage=JSON.parse(await readFile(path.join(directory,'assets/shaders/canyon-rim.vertex.json'),'utf8'));
+  const fragmentStage=JSON.parse(await readFile(path.join(directory,'assets/shaders/canyon-rim.fragment.json'),'utf8'));
+  assert(vertexStage.uniforms.some(uniform=>uniform.name==='time'),'Canyon Rim lost its camera motion');
+  assert(fragmentStage.uniforms.some(uniform=>uniform.name==='time'),'Canyon Rim lost its cloud animation');
+
   for(const file of [application.module,...application.fonts.flatMap(font=>[font.path,font.source]),'compiler/dynlex_web.js',
     'compiler/dynlex_web.wasm','compiler/dynlex_wgsl_translator.wasm',
     'platform/start.js','packages/dynlex-ui/platform/browser/application.js',

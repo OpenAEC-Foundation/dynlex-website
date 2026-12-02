@@ -23,6 +23,8 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
         set path to path + "index.html"
     if (state's route = "/river-character-sheet.html") and (path != state's route):
         leave website river inspection the address of (state's river inspection)
+    if path != "/ide/index.html":
+        leave the Studio full screen preview in state
     if path != "/challenges/index.html":
         leave website Farm in state
     set pages to the site's pages

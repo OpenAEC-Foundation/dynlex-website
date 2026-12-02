@@ -23,6 +23,11 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from publish_libraries import publish_libraries
 
 
+def nginx_temp_paths(root):
+    return "\n".join(f"{name}_temp_path {root}/{name};" for name in
+                     ("client_body", "proxy", "fastcgi", "uwsgi", "scgi"))
+
+
 class NginxDelivery(unittest.TestCase):
     def test_hostname_redirects_and_tls_selection(self):
         nginx = os.environ.get('DYNLEX_NGINX') or shutil.which('nginx')
@@ -60,7 +65,7 @@ error_log stderr;
 events {{}}
 http {{
     access_log off;
-    client_body_temp_path {root}/client_body;
+    {nginx_temp_paths(root)}
     server {{
         listen 127.0.0.1:{http_port} default_server;
         listen 127.0.0.1:{https_port} ssl http2 default_server;
@@ -126,7 +131,7 @@ http {{
             data = b'precompiled application' * 100
             for target in [current, release]:
                 target.mkdir(parents=True)
-                for extension in ['wasm', 'js', 'json', 'zip', 'html', 'css', 'svg', 'dl', 'f32']:
+                for extension in ['wasm', 'js', 'json', 'zip', 'html', 'css', 'svg', 'dl', 'f32', 'u32']:
                     (target / ('application.' + extension)).write_bytes(data)
                     (target / ('application.' + extension + '.gz')).write_bytes(gzip.compress(data, mtime=0))
                     (target / ('application.' + extension + '.br')).write_bytes(b'prebuilt brotli')
@@ -145,8 +150,7 @@ http {{
                 port = address.getsockname()[1]
             config = root / 'nginx.conf'
             config.write_text(f'pid {root}/nginx.pid;\nerror_log stderr;\nevents {{}}\nhttp {{\n'
-                              + '\n'.join(f'{name}_temp_path {root}/{name};' for name in
-                                          ['client_body', 'proxy', 'fastcgi', 'uwsgi', 'scgi'])
+                              + nginx_temp_paths(root)
                               + delivery.maps(root)
                               + f'\nserver {{listen 127.0.0.1:{port}; access_log off;\n'
                               + delivery.locations() + '\n}}\n')
@@ -168,7 +172,8 @@ http {{
                     for extension, media_type in [('wasm', 'application/wasm'), ('js', 'text/javascript'),
                                                   ('json', 'application/json'), ('zip', 'application/zip'), ('html', 'text/html'),
                                                   ('css', 'text/css'), ('svg', 'image/svg+xml'),
-                                                  ('dl', 'text/plain'), ('f32', 'application/octet-stream')]:
+                                                  ('dl', 'text/plain'), ('f32', 'application/octet-stream'),
+                                                  ('u32', 'application/octet-stream')]:
                         for accepts, encoding in [('br, gzip', 'br'), ('gzip', 'gzip'),
                                                    ('br;q=0,gzip', 'gzip'), ('br;q=0.0, gzip;q=0', None),
                                                    ('br;q=0.1, gzip', 'br'), ('identity', None)]:

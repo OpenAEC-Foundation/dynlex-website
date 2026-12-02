@@ -1,0 +1,42 @@
+{
+  "sources": {
+    "horizon.tif": {
+      "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&bbox=-112.48%2C35.97%2C-111.8%2C36.37&bboxSR=4326&imageSR=4326&size=2048%2C1536&adjustAspectRatio=false&format=tiff&pixelType=F32&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D",
+      "sha256": "f2656cee14beeaf1cecd73d5945cf1bf74c1c2a23ffc8f695b38d28c971872d1"
+    },
+    "horizon.jpg": {
+      "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?f=image&bbox=-112.48%2C35.97%2C-111.8%2C36.37&bboxSR=4326&imageSR=4326&size=2048%2C1536&adjustAspectRatio=false&format=jpg&compressionQuality=93",
+      "sha256": "0a06363dff76e0f56dfd92c7606f15793edbb7664d157ac2da7cd8549199c1b1"
+    },
+    "dem.tif": {
+      "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&bbox=-112.22%2C36.025%2C-111.93%2C36.24&bboxSR=4326&imageSR=4326&size=2048%2C1875&adjustAspectRatio=false&format=tiff&pixelType=F32&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D",
+      "sha256": "ab4bb676603d61041a857a74eaafe57936a77f2857459e8bd16abb748aebc3ec"
+    },
+    "ortho.jpg": {
+      "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?f=image&bbox=-112.22%2C36.025%2C-111.93%2C36.24&bboxSR=4326&imageSR=4326&size=2048%2C1875&adjustAspectRatio=false&format=jpg&compressionQuality=93",
+      "sha256": "594462ab75defaa3463a0b99717efa845e0ca46d7b7b9101e86077f072fb8d2f"
+    },
+    "near.tif": {
+      "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?f=image&bbox=-112.135%2C36.048%2C-112.082%2C36.105&bboxSR=4326&imageSR=4326&size=1536%2C2048&adjustAspectRatio=false&format=tiff&pixelType=F32&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D",
+      "sha256": "2e0ebf00cfd24ffee06e2e9bc618d0ac58b89e6ca50645b5f3cc1f7a7216d6c9"
+    },
+    "near.jpg": {
+      "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?f=image&bbox=-112.135%2C36.048%2C-112.082%2C36.105&bboxSR=4326&imageSR=4326&size=1536%2C2048&adjustAspectRatio=false&format=jpg&compressionQuality=94",
+      "sha256": "cff46ec0c657990f0c50009233b971235cb98aa344a3780d3d42bdec35390c5c"
+    }
+  },
+  "credit": "USGS 3DEP elevation and USDA NAIP orthoimagery via The National Map",
+  "cameraLonLatHeightMetres": [
+    -112.1235,
+    36.06388,
+    2150.0
+  ],
+  "headingDegrees": -2,
+  "vertexFormat": "little-endian float32x4 (camera-relative XYZ metres, packed material:3 RGB:7:7:7, or -1 for sky)",
+  "indexFormat": "little-endian uint32 triangle list",
+  "terrainVertices": 165032,
+  "terrainTriangles": 328440,
+  "treeCount": 1712,
+  "treeVertices": 97154,
+  "treeTriangles": 160328
+}

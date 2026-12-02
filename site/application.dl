@@ -9,6 +9,9 @@ import home/rendering.dl
 
 # Replies have explicit owners and purposes. Platform services do not decide UI state.
 to get receive website reply {a pointer to JSON value:response} for {integer:job} indexed {integer:index} in {a pointer to website state:state}:
+    if job = 30:
+        set state's shader editor's preview full screen pending to false
+        show Studio preview full screen (the JSON boolean named "active" in response) in state
     if job = 29:
         receive website inspection source response in state
     if job = 27:
@@ -99,6 +102,8 @@ to read website input {a pointer to UI view:view}:
         set kind to the JSON text named "type" in document
         if kind = "location":
             apply location document to state
+        else if kind = "studio-fullscreen":
+            show Studio preview full screen (the JSON boolean named "active" in document) in state
         else if kind = "program-output":
             receive website program output document in state
         else if kind = "program-started":
@@ -127,6 +132,9 @@ to read website input {a pointer to UI view:view}:
                 set retained to receive website reply document for (pending's purpose) indexed (pending's index) in state
             else:
                 set view's instance's status to "An error occurred. Check the log."
+                if pending's purpose = 30:
+                    set state's shader editor's preview full screen pending to false
+                    set the text of "IDE status" in (view's instance) to "An error occurred. Check the log."
                 if pending's purpose = 25:
                     fail the Studio library request in state
                 if pending's purpose = 28:

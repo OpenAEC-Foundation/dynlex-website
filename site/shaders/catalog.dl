@@ -7,6 +7,7 @@ class:
         kind as an integer
         path as a C string
         metadata as a C string
+        indices as a C string
         reference width as an integer
         near as a floating-point number
         far as a floating-point number
@@ -17,9 +18,10 @@ class:
         water near columns as an integer
         water far columns as an integer
 
-full screen means: @intrinsic("construct", shader geometry, 0, "", "", 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
-point cloud from {C string:path} described by {C string:metadata} means: @intrinsic("construct", shader geometry, 2, path, metadata, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
-camera grid at {integer:reference} pixels from {floating-point number:near plane} to {floating-point number:far plane} with terrain {integer:ground rows} rows, {integer:near columns} near and {integer:far columns} far columns, and water {integer:water rows} rows, {integer:water near} near and {integer:water far} far columns means: @intrinsic("construct", shader geometry, 1, "", "", reference, near plane, far plane, ground rows, near columns, far columns, water rows, water near, water far)
+full screen means: @intrinsic("construct", shader geometry, 0, "", "", "", 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
+point cloud from {C string:path} described by {C string:metadata} means: @intrinsic("construct", shader geometry, 2, path, metadata, "", 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
+indexed landscape from {C string:path} with indices {C string:indices} described by {C string:metadata} means: @intrinsic("construct", shader geometry, 3, path, metadata, indices, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
+camera grid at {integer:reference} pixels from {floating-point number:near plane} to {floating-point number:far plane} with terrain {integer:ground rows} rows, {integer:near columns} near and {integer:far columns} far columns, and water {integer:water rows} rows, {integer:water near} near and {integer:water far} far columns means: @intrinsic("construct", shader geometry, 1, "", "", "", reference, near plane, far plane, ground rows, near columns, far columns, water rows, water near, water far)
 
 class:
     patterns:
@@ -48,4 +50,7 @@ shader endless terrain with id "endless-terrain" titled "Endless Terrain" from "
 shader nano choreography with id "nano-choreography" titled "Nano Choreography" from "site/shaders/nano-choreography.dl" lasting 11 seconds:
     point cloud from "assets/shaders/geometry/vitruvian-points.f32" described by "assets/shaders/geometry/vitruvian-points.json"
 
-the site's shaders means: [event horizon, endless terrain, nano choreography]
+shader canyon rim with id "canyon-rim" titled "Canyon Rim" from "site/shaders/canyon-rim.dl" lasting 11 seconds:
+    indexed landscape from "assets/shaders/geometry/canyon-rim.f32" with indices "assets/shaders/geometry/canyon-rim.u32" described by "assets/shaders/geometry/canyon-rim.json"
+
+the site's shaders means: [event horizon, canyon rim, nano choreography, endless terrain]

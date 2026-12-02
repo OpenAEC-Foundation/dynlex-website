@@ -61,12 +61,16 @@ to get [a linked render pass for] {live shader:shader} [drawing geometry] {boole
         free vertex
         set vertex to the linked UI shader stage (the JSON member named "vertex" in stages) stored as kind
         set source to a new JSON-RPC null
-        if shader's geometry's kind = 1:
+        if (shader's geometry's kind = 1) or (shader's geometry's kind = 3):
             free depth
             set depth to a UI shader depth attachment using (a UI shader image view of "depth" at level 0 layer 0) loading "clear" storing "discard" cleared to 1.0
-        if shader's geometry's kind = 2:
+        if shader's geometry's path != "":
             free source
             set source to a new JSON-RPC text for (shader's geometry's path)
+        if shader's geometry's indices != "":
+            free indices
+            set indices to a new JSON-RPC text for (shader's geometry's indices)
+        if shader's geometry's kind = 2:
             set blend to "additive"
             set layer to 1
         add (a JSON object containing [
@@ -105,7 +109,7 @@ to get the linkage of {live shader:shader} using {a pointer to JSON value:stages
             return linked
         add (linked's program) to the JSON array passes
     set assets to a JSON array containing [a UI shader frame image named "output" storing "rgba8unorm-srgb"]
-    if shader's geometry's kind = 1:
+    if (shader's geometry's kind = 1) or (shader's geometry's kind = 3):
         add (a UI shader frame image named "depth" storing "depth24plus") to the JSON array assets
     set program to a JSON object containing [JSON text "operation" is "shader", JSON text "output" is "output", JSON child "assets" is assets, JSON child "passes" is passes]
     set error to the error in UI shader graph program

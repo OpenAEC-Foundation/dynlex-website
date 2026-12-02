@@ -14,6 +14,14 @@ website page documentation attributions page at "/wiki/attributions.html" titled
                 link "CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/" using inline link appearance
                 words "."
             paragraph "DynLex centers and uniformly scales the model, converts its surface and shallow interior into a deterministic density point cloud, spatially pairs neighboring regions with a procedural motorcycle point cloud, and expands the shared points into micro-triangles for live WebGPU rendering. The original model geometry is not included in the repository." using body appearance
+        region "Canyon Rim attribution" using card appearance:
+            paragraph "Canyon Rim" using heading appearance
+            paragraph "Canyon Rim data sources" using body appearance:
+                words "The Grand Canyon landscape uses "
+                link "USGS 3DEP elevation" to "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer" using inline link appearance
+                words " and "
+                link "USDA NAIP orthoimagery" to "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer" using inline link appearance
+                words " from The National Map. DynLex resamples the data into a shaded, indexed terrain mesh and adds procedural trees and clouds."
         region "attributions block 3" using card appearance:
             paragraph "Puzzle & Casual Game Music" using heading appearance
             paragraph "Passage 4" using body appearance:

@@ -29,6 +29,7 @@ import {verifyRiverInspection} from './site_river_inspection_checks.mjs';
 import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome, clickHomepageShader} from './site_home_interaction_checks.mjs';
 import {verifyHomepageStory,verifyWebsiteSource} from './site_homepage_story_checks.mjs';
 import {verifyContextLoss} from './site_context_loss_checks.mjs';
+import {verifyCanyonPreview} from './site_shader_preview_checks.mjs';
 
 const directory = path.resolve(process.argv[2] || 'build/site');
 const graphicsMode = process.argv[3] || 'system';
@@ -135,7 +136,7 @@ try {
     }
     const screenshot = await command('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(`.cache/site-failed-${graphicsMode}.png`, Buffer.from(screenshot.data, 'base64'));
-    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value,pauses:window.siteProbe.debugEvents})')}\n${stderr}`);
+    throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),preview:window.siteProbe.previewBounds,viewport:[innerWidth,innerHeight],language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value,pauses:window.siteProbe.debugEvents})')}\n${stderr}`);
   };
   await command('Runtime.enable'); await command('Page.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'deny' });
@@ -468,6 +469,20 @@ try {
     await verifyFarmPage({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
     await verifyFarmRestore({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
     await verifyFarmWeather({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'canyon') {
+    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await waitFor('window.siteProbe.heroFrames > 0');
+    const initialFrames=await evaluate('window.siteProbe.heroFrames');
+    await clickHomepageShader({evaluate,controls},1);
+    await waitFor(`window.siteProbe.heroFrames > ${initialFrames}`);
+    await pause(500);
+    await capture('canyon-homepage');
+    await clickText('Edit');
+    await waitFor('new URLSearchParams(location.search).get("scene")==="canyon-rim"');
+    await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
+    await waitFor('window.siteProbe.diagnostics.filter(result=>result.uri.endsWith("/canyon-rim.dl")).at(-1)?.diagnostics.length===0');
+    await capture('canyon-studio');
+    await verifyCanyonPreview({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'homepage') {
     await verifyHomeShader({command,evaluate,waitFor});
     await verifyResponsiveHome({command,evaluate,waitFor,capture});
@@ -690,7 +705,7 @@ try {
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await studioToolbar({controls,evaluate,command,waitFor},'Pause');
   await studioToolbar({controls,evaluate,command,waitFor},'Run');
-  for (const scene of ['event-horizon', 'endless-terrain', 'nano-choreography']) {
+  for (const scene of ['event-horizon', 'canyon-rim', 'nano-choreography', 'endless-terrain']) {
     const url = '/ide/index.html?' + new URLSearchParams({ mode: 'shader', scene });
     await evaluate(`window.siteProbe.texts.length = 0; history.pushState(null, '', ${JSON.stringify(url)}); dispatchEvent(new PopStateEvent('popstate'))`);
     await waitFor(`window.siteProbe.texts.includes(${JSON.stringify(scene + '.dl')}) && window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))`);

@@ -42,6 +42,17 @@ set layout to the JSON value at index 0 in buffers
 require condition (((the JSON number named "arrayStride" in layout) = 16.0) and ((the JSON text named "stepMode" in layout) = "vertex")) reporting "Terrain lost its explicit vertex layout."
 require condition (((the JSON member named "source" in layout) is JSON null) and ((the JSON member named "draws" in first)'s length = 0)) reporting "Dynamic terrain acquired an invented vertex source or draw count."
 free program
+set linked to the linkage of canyon rim using stages stored as "source"
+require condition (linked succeeded) reporting "The indexed landscape did not link"
+set program to linked's program
+set passes to the JSON member named "passes" in program
+require condition (passes's length = 1) reporting "The landscape must render in one pass"
+set first to the JSON value at index 0 in passes
+require condition ((the JSON member named "depth" in first) is not JSON null) reporting "The landscape lost depth testing"
+set buffer to the JSON value at index 0 in (the JSON member named "vertexBuffers" in first)
+require condition ((the JSON text named "source" in buffer) = "assets/shaders/geometry/canyon-rim.f32") reporting "The landscape lost its vertex source"
+require condition ((the JSON text named "indices" in first) = "assets/shaders/geometry/canyon-rim.u32") reporting "The landscape lost its index source"
+free program
 set linked to the linkage of nano choreography using stages stored as "source"
 require condition (linked succeeded) reporting "The point-cloud shader did not link"
 set program to linked's program

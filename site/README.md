@@ -95,7 +95,7 @@ before allocation. The same browser renderer supports depth-only passes, HDR,
 multisample resolves, independent samplers and preserved/blended passes on both APIs.
 
 Use `/ide/?mode=shader` for a new shader, or
-`/ide/?mode=shader&scene=endless-terrain` to edit a packaged scene. Scene links
+`/ide/?mode=shader&scene=canyon-rim` to edit a packaged scene. Scene links
 load their actual source and geometry from `shaders/catalog.dl`. Inline shader
 links also accept `code`, `code64` and `name` and compile on entry. Adding a
 scene to that catalog supplies its source, stages, geometry and duration to the

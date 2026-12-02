@@ -32,11 +32,11 @@ set (state's shaders + 1)'s loading to false
 show prepared website shader 1 in (the address of state)
 require condition (state's shader index = 1) reporting "A ready scene did not replace the retained scene"
 set edit to the UI value for (the address of (state's edit shader control's node)) in (the address of instance)
-require condition (edit's destination = "/ide/index.html?mode=shader&scene=endless-terrain") reporting "Edit opens a different scene from the visible shader"
+require condition (edit's destination = "/ide/index.html?mode=shader&scene=canyon-rim") reporting "Edit opens a different scene from the visible shader"
 change website shader by -1 in (the address of state)
 require condition (state's requested shader = 0) reporting "Previous did not return to the first shader"
 change website shader by -1 in (the address of state)
-require condition (state's requested shader = 2) reporting "Previous did not wrap to the final shader"
+require condition (state's requested shader = (the length of (the site's shaders) - 1)) reporting "Previous did not wrap to the final shader"
 change website shader by 1 in (the address of state)
 require condition ((state's requested shader = 0) and (state's shader index = 0)) reporting "Next did not wrap back to a ready first shader"
 set pending to state's requests
