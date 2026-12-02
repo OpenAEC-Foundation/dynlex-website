@@ -10,6 +10,7 @@ assert.equal(output,'Shader scenes upload raw typed buffers and choose their own
 assert.equal(requests.length,0);
 assert.deepEqual(queries,[
   {operation:'records',surface:7,resource:41,pass:1,slot:0},
+  {operation:'records',surface:7,resource:42,pass:0,slot:0},
   {operation:'indices',surface:7,resource:42,pass:0}
 ]);
 assert.deepEqual(shaderCalls,[
