@@ -33,5 +33,26 @@ export async function verifyInlineExecution({command,evaluate,waitFor,controls,c
   assert(!await evaluate('window.colorProbe.some(item=>["Files","Problems","Output"].includes(item.text.trim()))'),'Small IDEs retained panel tabs');
   await run('The sketch is alive.');
   await capture('inline-mobile-console');
+  header=await evaluate(sourceHeaderProbe('main.dl'));
+  await controls.click(header.file.x,header.file.y+60);
+  await controls.key('KeyA','a',65,2);
+  await command('Input.insertText',{text:'import lib/std.dl\nset counter to 0\nloop while counter < 1000000000:\n    increment counter\n'});
+  const active=`(${sourceHeaderProbe('main.dl')})`;
+  header=await evaluate(active);
+  await controls.click(header.icons[4].x,header.icons[4].y);
+  await waitFor(`${active}?.icons.length===6`,{timeout:120000});
+  await waitFor('window.siteProbe.debugEvents.at(-1)?.type==="program-resumed"');
+  header=await evaluate(active);
+  await controls.click(header.icons[4].x,header.icons[4].y);
+  await waitFor('window.siteProbe.debugEvents.at(-1)?.type==="program-paused"');
+  await waitFor('window.colorProbe.some(item=>item.text.includes("counter ="))');
+  await capture('inline-mobile-paused');
+  header=await evaluate(active);
+  await controls.click(header.icons[4].x,header.icons[4].y);
+  await waitFor('window.siteProbe.debugEvents.at(-1)?.type==="program-resumed"');
+  await waitFor('!window.colorProbe.some(item=>item.text.includes("counter ="))');
+  header=await evaluate(active);
+  await controls.click(header.icons[5].x,header.icons[5].y);
+  await waitFor(`${active}?.icons.length===5`);
   console.log('Every embedded IDE runs edited source and prints inside its own console; compact IDEs hide their panel tabs.');
 }
