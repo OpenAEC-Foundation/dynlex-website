@@ -130,7 +130,6 @@ to read website input {a pointer to UI view:view}:
             else if view's modifiers = 0:
                 set retained to receive website reply document for (pending's purpose) indexed (pending's index) in state
             else:
-                set view's instance's status to "An error occurred. Check the log."
                 if pending's purpose = 30:
                     set state's shader editor's preview full screen pending to false
                     set the text of "IDE status" in (view's instance) to "An error occurred. Check the log."
