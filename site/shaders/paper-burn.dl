@@ -1,0 +1,210 @@
+# A thin sheet curls and burns toward a low camera on a dark work surface.
+# Colors are linear. The render target applies sRGB encoding.
+import lib/shader_art.dl
+
+to get the paper grain seed from {a value:x} and {a value:y}:
+    set u to the fractional part of (x * 0.1031)
+    set v to the fractional part of (y * 0.1137)
+    set drift to (u * (v + 19.19)) + (v * (u + 31.32))
+    return the fractional part of ((u + v + drift) * (v + drift))
+
+to get the paper noise at {a value:x} and {a value:y}:
+    set a to the floor of x
+    set b to the floor of y
+    set u to x - a
+    set v to y - b
+    set u to u * u * (3.0 - 2.0 * u)
+    set v to v * v * (3.0 - 2.0 * v)
+    set lower to the paper grain seed from a and b
+    set upper to the paper grain seed from (a + 1.0) and b
+    set near to lower + (upper - lower) * u
+    set lower to the paper grain seed from a and (b + 1.0)
+    set upper to the paper grain seed from (a + 1.0) and (b + 1.0)
+    set far to lower + (upper - lower) * u
+    return near + (far - near) * v
+
+to get the paper front at {a value:x} with travel {a value:travel}:
+    set rough to (the paper noise at (x * 8.5) and 2.7) - 0.5
+    set fine to (the paper noise at (x * 38.0) and (travel * 2.4)) - 0.5
+    return (travel - x * 0.24) + (the sine of (x * 3.2 + 0.38)) * 0.13 + rough * 0.10 + fine * 0.034
+
+to get the paper height at {a value:x} along {a value:z} from {a value:front}:
+    set distance to front - z
+    set curl to the glow from 0.012 to 0.46 at distance
+    set crest to 0.235 + (the sine of (x * 5.2 + 0.7)) * 0.095 + (the sine of (x * 11.9 - 0.4)) * 0.028 + (the sine of (x * 27.1)) * 0.009
+    set slack to (the sine of (x * 4.1 + z * 2.7)) * 0.007
+    return 0.010 + slack + curl * crest
+
+to get the paper tabletop at {a value:x} and {a value:z} beside {a value:front}:
+    set near to the glow from 0.0 to 1.1 at (the absolute value of (z - front))
+    set across to the glow from 0.68 to 1.76 at (the absolute value of x)
+    set fine to the paper noise at (x * 12.0 + z * 1.9) and (z * 108.0)
+    set wood to the paper noise at (x * 0.85 + z * 0.71) and (z * 20.0)
+    set dust to (the smooth transition from 0.63 to 0.87 at (the paper noise at (x * 94.0) and (z * 101.0))) * 0.027
+    set ash to (the smooth transition from -0.035 to 0.24 at (z - front)) * (the glow from 0.73 to 1.21 at (the absolute value of x))
+    set gray to 0.011 + fine * 0.008 + wood * 0.022 + ash * dust
+    set amber to near * across * (0.028 + wood * 0.018)
+    return [gray * 0.58 + amber, gray * 0.54 + amber * 0.22, gray * 0.51 + amber * 0.035] as an aggregate of 3 floating-point number values
+
+to get the paper surface at {a value:x} and {a value:z} beside {a value:front} during {a value:clock} at scale {a value:pixel}:
+    set intact to front - z
+    set curly to the glow from 0.04 to 0.49 at intact
+    set fibers to (the paper noise at (x * 54.0 + z * 17.0) and (z * 305.0)) - 0.5
+    set pulp to (the paper noise at (x * 86.0) and (z * 79.0)) - 0.5
+    set mottles to the paper noise at (x * 4.1) and (z * 5.3)
+    set detail to the glow from 0.002 to 0.016 at pixel
+    set crease to the glow from 0.0 to 0.048 at (the absolute value of ((x - 0.22) + z * 0.038))
+    set crack to the paper noise at (x * 155.0) and (z * 192.0)
+    set charLine to intact + (mottles - 0.5) * 0.042 + (crack - 0.5) * 0.014
+    set scorch to the glow from 0.067 to (0.17 + mottles * 0.15) at charLine
+    set carbon to the glow from 0.043 to (0.099 + mottles * 0.060) at charLine
+    set core to the glow from 0.001 to 0.016 at intact
+    set ember to core * (0.17 + crack * 0.94) * (0.78 + (the sine of (x * 66.0 + clock * 7.2)) * 0.22)
+    set lighting to (0.61 + curly * 0.37 + mottles * 0.14) - crease * 0.14
+    set base to (0.31 + detail * (fibers * 0.037 + pulp * 0.042)) * lighting
+    set ash to carbon * (0.005 + crack * 0.023 + mottles * 0.009)
+    set remaining to (1.0 - carbon) * base
+    set red to remaining * (1.06 - scorch * 0.37) + ash * 1.12 + ember * 1.62
+    set green to remaining * (0.96 - scorch * 0.68) + ash * 0.85 + ember * 0.29
+    set blue to remaining * (0.79 - scorch * 0.73) + ash * 0.55 + ember * 0.020
+    return [red, green, blue] as an aggregate of 3 floating-point number values
+
+# Solve the ray against the curled profile. Limit the bracket to the leading
+# edge of the sheet so the ray can hit a curl above the table behind it.
+to get the paper hit from {a point:eye} along {a point:ray} to edge {a value:edge} up to {a value:table}:
+    set near to the maximum of 0.05 and ((-1.72 - eye's z) / ray's z)
+    set far to the minimum of table and ((edge - eye's z) / ray's z)
+    set search to 0
+    loop while search < 8:
+        set middle to (near + far) * 0.5
+        set x to eye's x + middle * ray's x
+        set z to eye's z + middle * ray's z
+        set height to the paper height at x along z from edge
+        if (eye's y + middle * ray's y) > height:
+            set near to middle
+        else:
+            set far to middle
+        increment search
+    return far
+
+# A narrow combustion layer, with several depth samples only inside the plume.
+# These return emitted density and smoke density in the same sample.
+to get the paper flame at {a value:x}, {a value:y} and {a value:z} with travel {a value:travel} during {a value:clock}:
+    set front to the paper front at x with travel travel
+    set span to the glow from 1.00 to 1.19 at (the absolute value of x)
+    set span to span * (the smooth transition from -1.84 to -1.57 at front)
+    set foot to the paper height at x along front from front
+    set rise to y - foot
+    set shear to x - rise * 0.23
+    set current to (the paper noise at (shear * 7.2 + z * 5.4) and (rise * 3.7 - clock * 4.1))
+    set folds to the paper noise at (shear * 16.0 - z * 8.8) and (rise * 7.3 - clock * 5.5)
+    set plume to the paper noise at (x * 3.4) and (clock * 1.3 - rise * 1.4)
+    set tongue to (current * 0.48 + folds * 0.24) + plume * 0.28
+    set curl to rise * ((current - 0.43) * 0.42 + 0.27)
+    set width to 0.107 + (1.08 - (rise saturated)) * 0.077
+    set ribbon to the glow from (width * 0.17) to width at (the absolute value of ((z - front) - curl))
+    set body to (the smooth transition from -0.075 to 0.055 at rise) * (the glow from (tongue * 0.48) to (tongue * 1.65 + 0.10) at rise)
+    set pockets to the smooth transition from (0.27 + rise * 0.21) to (0.72 + rise * 0.20) at tongue
+    set patches to the smooth transition from 0.25 to 0.64 at plume
+    set fire to ribbon * span * body * (0.14 + pockets * 0.86) * (0.38 + patches * 0.62)
+    set smokeRise to the smooth transition from 0.42 to 1.16 at rise
+    set smokeSpread to the glow from 0.11 to (0.41 + rise * 0.17) at (the absolute value of ((z - front) - rise * 0.29))
+    set smoke to smokeRise * smokeSpread * (the glow from 1.23 to 2.28 at rise) * span
+    set smoke to smoke * (the smooth transition from 0.34 to 0.78 at (current * 0.70 + folds * 0.30))
+    set hot to the glow from -0.18 to 0.87 at rise
+    return [fire, smoke, hot] as an aggregate of 3 floating-point number values
+
+set clock to (the fractional part of (the shader time / 16.0)) * 16.0
+set progression to the smooth transition from 0.1 to 15.4 at clock
+set travel to 1.14 - progression * 2.87
+set width to the shader width
+set height to the shader height
+set u to ((the fragment x coordinate) * 2.0 - width) / height
+set v to 1.0 - (((the fragment y coordinate) * 2.0) / height)
+set eye to a point with x (-0.97 + progression * 0.33), y (0.99 - progression * 0.11) and z (-3.38 + progression * 0.15)
+set ray to a point with x (u * 0.62 + 0.224), y (v * 0.61 - 0.249) and z (1.0 + v * 0.16)
+set table to the minimum of 45.0 and ((eye's y + 0.011) / (the maximum of 0.001 and (0.0 - ray's y)))
+set center to (travel - eye's z) / ray's z
+set front to the paper front at (eye's x + center * ray's x) with travel travel
+set edgeDepth to (front - eye's z) / ray's z
+set front to the paper front at (eye's x + edgeDepth * ray's x) with travel travel
+set slab to the paper hit from eye along ray to edge front up to table
+set sheetx to eye's x + ray's x * slab
+set sheetz to eye's z + ray's z * slab
+set sheety to eye's y + ray's y * slab
+set paperHeight to the paper height at sheetx along sheetz from front
+set outline to (the absolute value of sheetx) + (the paper noise at (sheetz * 51.0) and 1.9) * 0.016
+set paper to (outline < 1.16) and (sheetz > -1.713) and (sheetz <= front + 0.002) and (sheety <= paperHeight + 0.004) and (slab > 0.1) and (slab < table)
+set groundx to eye's x + ray's x * table
+set groundz to eye's z + ray's z * table
+set ground to the paper tabletop at groundx and groundz beside travel
+set fog to the smooth transition from 4.2 to 11.0 at table
+set red to (the element at 0 in ground) * (1.0 - fog * 0.75)
+set green to (the element at 1 in ground) * (1.0 - fog * 0.69)
+set blue to (the element at 2 in ground) * (1.0 - fog * 0.58)
+set opaque to table
+if paper:
+    set surface to the paper surface at sheetx and sheetz beside front during clock at scale (slab / height)
+    set red to the element at 0 in surface
+    set green to the element at 1 in surface
+    set blue to the element at 2 in surface
+    set opaque to slab
+
+# Composite back to front. The sheet and table occlude samples behind them.
+set start to center + 1.15
+set screenx to eye's x + center * ray's x
+set screeny to eye's y + center * ray's y
+if ((the absolute value of screenx) < 1.94) and (screeny > 0.02) and (screeny < 3.0):
+    set distance to start
+    loop 10 times:
+        if (distance > 0.1) and (distance < opaque):
+            set px to eye's x + ray's x * distance
+            set py to eye's y + ray's y * distance
+            set pz to eye's z + ray's z * distance
+            set fire to the paper flame at px, py and pz with travel travel during clock
+            set smoke to (the element at 1 in fire) * 0.115
+            set hot to the element at 2 in fire
+            set opacity to (the element at 0 in fire) * 0.68
+            set light to opacity * (0.72 + hot * 0.96)
+            set transmission to (1.0 - opacity) * (1.0 - smoke)
+            set red to red * transmission + light * 1.19 + smoke * 0.096
+            set green to green * transmission + light * (0.12 + hot * hot * 0.57) + smoke * 0.086
+            set blue to blue * transmission + light * (0.012 + hot * hot * hot * 0.26) + smoke * 0.073
+        set distance to distance - 0.18
+
+# A few short-lived flecks of hot paper lift out of the edge in world space.
+if ((the absolute value of screenx) < 1.65) and (screeny > 0.20) and (screeny < 1.95):
+    set id to 0.0
+    loop 9 times:
+        set age to the fractional part of (clock * 0.50 + id * 0.173)
+        set seed to the paper grain seed from id and (the floor of (clock * 0.50 + id * 0.173))
+        set x to ((seed - 0.50) * 1.98) + age * age * 0.27
+        set y to 0.30 + age * (0.47 + seed * 0.79)
+        set z to (the paper front at x with travel travel) + age * (0.32 + seed * 0.17)
+        set depth to (z - eye's z) / ray's z
+        set dx to (eye's x + ray's x * depth) - x
+        set dy to (eye's y + ray's y * depth) - y
+        set radius to the square root of (dx * dx + dy * dy * 0.65)
+        set visibility to the smooth transition from 0.05 to 0.17 at age
+        set visibility to visibility * (the glow from 0.41 to 0.94 at age)
+        set visibility to visibility * (the smooth transition from -1.97 to -1.42 at z)
+        set size to 0.0024 + ((depth * 0.44) / height)
+        set spark to (the glow from size to (size * 2.1) at radius) * visibility
+        set spin to age * 10.1 + seed * 31.7
+        set sideways to dx * (the cosine of spin) + dy * (the sine of spin)
+        set upright to dy * (the cosine of spin) - dx * (the sine of spin)
+        set distance to (the absolute value of sideways) + (the absolute value of upright) * (1.3 + seed * 2.0)
+        set flake to (the glow from 0.009 to 0.019 at distance) * visibility * (the smooth transition from 0.52 to 0.84 at seed)
+        if depth < opaque:
+            set red to (red * (1.0 - flake * 0.83)) + flake * 0.158 + spark * 1.80
+            set green to (green * (1.0 - flake * 0.83)) + flake * 0.052 + spark * 0.53
+            set blue to (blue * (1.0 - flake * 0.83)) + flake * 0.022 + spark * 0.043
+        set id to id + 1.0
+
+set vignette to 1.0 - (the smooth transition from 0.56 to 2.35 at (u * u * 0.52 + v * v * 0.46)) * 0.40
+set fade to (0.16 + (the smooth transition from 0.0 to 0.42 at clock) * 0.84) * (0.16 + (the glow from 15.30 to 15.99 at clock) * 0.84)
+set exposure to vignette * fade
+set red to (red * 1.23) / (1.0 + red * 0.45)
+set green to (green * 1.22) / (1.0 + green * 0.36)
+set blue to (blue * 1.20) / (1.0 + blue * 0.31)
+set the fragment color with a red channel of (red * exposure), a green channel of (green * exposure), a blue channel of (blue * exposure) and an alpha channel of 1.0
