@@ -58,8 +58,7 @@ to [initialize website program editors in] {a pointer to website state:state}:
             configure the website source editor (description's source) named (the string form of (description's filename)) prefixed by (the string form of (description's prefix)) using UI CPU analysis in state
             set editor to the source editor of website program index in state
             set editor's diagnostics to the control labeled (description's diagnostics) in (state's view's instance)
-            set editor's status to the control labeled (description's status) in (state's view's instance)
-            set editor's clean text and editor's ready text to ""
+            set editor's clean text to ""
             present website program controls index in state
 
 to [advance website program visibility in] {a pointer to website state:state}:

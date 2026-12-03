@@ -16,6 +16,7 @@ for each label in ["Square field", "Vocabulary definition", "Vocabulary call", "
     set index to the website program for source label
     set description to the item at index in (the website program descriptions)
     set editor to the source editor of website program index in (the address of state)
+    require condition (editor's status = (0 as UI reference)) reporting "Language analysis owns the execution status"
     require condition (editor's workbench != (0 as a pointer to UI source workbench)) reporting "An example is not an IDE component"
     require condition (editor's workbench's output started = false) reporting "Output appeared before execution"
     loop previous from 0 to count:

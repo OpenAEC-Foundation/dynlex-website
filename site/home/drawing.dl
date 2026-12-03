@@ -24,7 +24,6 @@ to finish the homepage drawing {integer:index} in {a pointer to website state:st
     else:
         release UI vector drawing (the address of (state's drawing's picture))
         set state's drawing's picture to the UI vector drawing from JSON (parsed's value)
-        set the text of "Drawing status" in (state's view's instance) to ""
     free parsed
     request a UI redraw in (state's view)
 

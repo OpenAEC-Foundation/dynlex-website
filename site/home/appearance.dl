@@ -49,7 +49,6 @@ appearance homepage tall graph appearance:
 
 appearance homepage squares appearance:
     height is 128
-    background is UI ink 244 246 250
     when viewport is below 700:
         height is 64
 

@@ -1,4 +1,10 @@
 import ../../site/programs/views.dl
 set component to the homepage drawing IDE
 require condition ((the UI element labeled "Drawing output" in component) != (0 as UI reference)) reporting "The drawing IDE has no console"
+set instance to an instance of component
+set canvas to the UI element labeled "Ten squares preview" in component
+set appearance to default UI appearance settings
+apply UI appearance (canvas's appearance) for 1280.0 using (instance's palette) to (the address of appearance)
+require condition (appearance's filled = false) reporting "The preview paints a separate background over its IDE"
+close the address of instance
 print line "Drawing IDE configuration is declarative."

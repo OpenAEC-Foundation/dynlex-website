@@ -14,6 +14,7 @@ export async function verifyDrawingControls({command,evaluate,waitFor,controls,c
     await capture('graphics-heading-'+width);
     await controls.revealText('Inspect the drawing source');
     await waitFor('window.siteProbe.drawingVertices===60',{timeout:120000});
+    await waitFor('window.colorProbe.some(item=>item.text.startsWith("Compiled in")) && window.colorProbe.some(item=>item.text.includes("ran in"))');
     const bar=await evaluate(header);
     assert(bar,'The drawing has no source header');
     assert.equal(bar.icons.length,5,'Navigation, Search and Run must occupy one header row');
