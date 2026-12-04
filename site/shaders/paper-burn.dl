@@ -8,6 +8,9 @@ the baked room color means: the shader image named "hearth_room" at binding 6
 the baked room depth means: the shader image named "hearth_room_depth" at binding 7
 
 the near edge of the paper means: -1.72
+the initial burn travel means: 1.14
+the hearth floor height means: -0.012
+the resting paper height means: (the hearth floor height) + 0.002
 the hearth arch half width means: 2.71
 the hearth arch spring height means: 1.50
 the hearth arch rise means: 1.59
@@ -40,19 +43,42 @@ to get the paper noise at {a value:x} and {a value:y}:
     set far to lower + (upper - lower) * u
     return near + (far - near) * v
 
+to get the paper travel at {a value:clock}:
+    set sweep to the smooth transition from 0.1 to 15.4 at clock
+    set burnout to the smooth transition from 13.2 to 15.66 at clock
+    return (the initial burn travel) - (sweep * 2.87 + burnout * 0.53)
+
+to get the paper ignition at {a value:x} during {a value:clock}:
+    set delay to (the absolute value of (x + 0.54)) * 1.28
+    set delay to delay + (the sine of (x * 9.3 + 0.8)) * 0.16
+    return the smooth transition from delay to (delay + 0.62) at clock
+
 to get the paper front at {a value:x} with travel {a value:travel}:
     set rough to (the paper noise at (x * 8.5) and 2.7) - 0.5
     set fine to (the paper noise at (x * 38.0) and (travel * 2.4)) - 0.5
-    return (travel - x * 0.24) + (the sine of (x * 3.2 + 0.38)) * 0.13 + rough * 0.10 + fine * 0.034
+    set spread to the glow from 0.13 to 1.11 at travel
+    set fast to the glow from 0.0 to 0.56 at (the absolute value of (x + 0.55))
+    set slow to the glow from 0.0 to 0.37 at (the absolute value of (x - 0.44))
+    set pockets to slow * (0.18 + (the sine of (travel * 2.7 + 1.2)) * 0.10) - fast * 0.21
+    set scallops to (the sine of (x * 11.6 + travel * 2.5)) * 0.061 + rough * 0.14
+    set slope to (the sine of (x * 3.2 + 0.38)) * 0.13 - x * 0.20
+    return travel + slope + spread * (pockets + scallops) + fine * 0.032
 
-to get the paper height at {a value:x} along {a value:z} from {a value:front}:
-    set distance to front - z
-    set curl to the glow from 0.011 to (0.25 + (the sine of (x * 3.2 + 0.65)) * 0.073) at distance
+to get the paper curl at {a value:x} from {a value:front} with heat {a value:heat}:
     set crest to 0.155 + (the sine of (x * 5.2 + 0.7)) * 0.073 + (the sine of (x * 11.9 - 0.4)) * 0.029
-    set lip to (the glow from 0.009 to 0.052 at distance) * (0.025 + (the sine of (x * 32.7 + z * 9.0)) * 0.017)
-    set slack to (the sine of (x * 4.1 + z * 2.7)) * 0.009 + (the sine of (x * 9.5 - z * 6.7)) * 0.007
-    set fuel to the smooth transition from -1.72 to -1.22 at front
-    return 0.017 + slack + (curl * crest + lip) * (0.25 + fuel * 0.75)
+    set lip to 0.025 + (the sine of (x * 32.7 + front * 9.0)) * 0.017
+    set remaining to front - (the near edge of the paper)
+    set support to the smooth transition from 0.12 to 0.68 at remaining
+    set lift to 0.016 + (crest + lip) * heat * support
+    # The shrinking strip loses stiffness before the last curl falls to the hearth.
+    set falling to (the maximum of 0.0 and (0.30 - remaining)) / 0.33
+    return the maximum of 0.0 and (lift - 3.6 * falling * falling)
+
+to get the paper height along {a value:z} from {a value:front} with curl {a value:crest}:
+    set ripple to the glow from 0.009 to 0.28 at (front - z)
+    set anchored to the smooth transition from 0.0 to 0.13 at (z - (the near edge of the paper))
+    set slack to the minimum of 0.012 and crest
+    return (the resting paper height) + anchored * (slack + (crest - slack) * ripple)
 
 # Intersect the actual planes of the firebox and room. Only rays that clear
 # the fireplace opening can reach the medieval room and its furniture.
@@ -106,7 +132,7 @@ to get the paper masonry hit from {a point:eye} along {a point:ray} using {a poi
     set depth to mouth
     set kind to 2.0
 
-    set floor to (-0.012 - eye's y) * inverse's y
+    set floor to ((the hearth floor height) - eye's y) * inverse's y
     if (floor > 0.0) and (floor < mouth):
         set depth to floor
         set kind to 1.0
@@ -175,7 +201,10 @@ to get the paper fireplace color at {a point:place} for {a value:kind} beside {a
     set y to place's y
     set z to place's z
     set flicker to the paper noise at (clock * 8.6 + x * 0.54 + z * 0.10) and 1.8
-    set fuel to the smooth transition from -1.68 to -0.92 at front
+    set sourceX to the maximum of -1.1 and (the minimum of 1.1 and x)
+    set startup to the smooth transition from 0.06 to 0.94 at clock
+    set ignition to the paper ignition at sourceX during clock
+    set fuel to startup * (0.32 + ignition * 0.68) * (the smooth transition from -1.93 to -0.92 at front)
     set reach to the maximum of 0.0 and ((the absolute value of x) - 0.65)
     set along to z - front
     set above to y - 0.36
@@ -250,23 +279,27 @@ to get the paper fireplace color at {a point:place} for {a value:kind} beside {a
         set outBlue to (the element at 2 in material) * (1.0 - deposit * 0.77) * (cool * 1.16 + warm * 0.20)
         if kind = 1.0:
             set edge to the paper front at x with travel front
-            set origin to the paper front at x with travel 1.14
-            set cover to (the glow from 1.13 to 1.24 at (the absolute value of x)) * (the glow from -0.01 to 0.115 at (z - edge))
-            set cover to cover * (the smooth transition from -1.80 to -1.66 at z) * (the smooth transition from -1.72 to -1.56 at edge)
+            set origin to the paper front at x with travel (the initial burn travel)
+            set nearContact to the glow from 0.016 to 0.19 at (z - (the near edge of the paper))
+            set fallen to the glow from 0.15 to 0.27 at (edge - (the near edge of the paper))
+            set footprintWidth to the glow from 1.13 to 1.20 at (the absolute value of x)
+            set ends to (the smooth transition from -0.017 to 0.013 at (z - (the near edge of the paper))) * (the glow from -0.009 to 0.027 at (z - edge))
+            set cover to footprintWidth * ends * (0.50 + (the maximum of nearContact and fallen) * 0.50)
             set footprint to (the glow from 0.88 to 1.19 at (the absolute value of x)) * (the smooth transition from -0.055 to 0.085 at (z - edge))
             set footprint to footprint * (the glow from -0.035 to 0.074 at (z - origin))
             set drifts to the smooth transition from 0.41 to 0.69 at (the paper noise at (x * 10.1 + z * 4.4) and (z * 14.8))
             set grit to the paper noise at (x * 87.0) and (z * 94.0)
             set powder to footprint * (0.05 + grit * 0.15 + drifts * 0.55)
-            set pale to powder * (0.023 + grit * 0.045)
+            set pale to powder * (0.040 + grit * 0.096)
             set attenuation to (1.0 - powder * 0.76) * (1.0 - cover * 0.62)
             set outRed to outRed * attenuation + pale * (cool + warm * 0.92)
             set outGreen to outGreen * attenuation + pale * (cool + warm * 0.52)
             set outBlue to outBlue * attenuation + pale * (cool + warm * 0.29)
     return [outRed, outGreen, outBlue] as an aggregate of 3 floating-point number values
 
-to get the paper surface at {a value:x} and {a value:z} beside {a value:front} during {a value:clock} at scale {a value:pixel}:
+to get the paper surface at {a value:x} and {a value:z} beside {a value:front} with curl {a value:crest} during {a value:clock} at scale {a value:pixel}:
     set intact to front - z
+    set heat to the paper ignition at x during clock
     set grain to the paper noise at (x * 5.9 + z * 1.26) and (z * 9.4)
     set fibers to (the paper noise at (x * 111.0 + z * 38.0) and (z * 219.0)) - 0.5
     set pulp to (the paper noise at (x * 78.0) and (z * 68.0)) - 0.5
@@ -277,14 +310,14 @@ to get the paper surface at {a value:x} and {a value:z} beside {a value:front} d
     set cell to the paper noise at (x * 73.0 + z * 25.0) and (z * 94.0)
     set ashGrain to the paper noise at (x * 147.0) and (z * 162.0)
     set charLine to intact + (grain - 0.52) * 0.085 + (cell - 0.5) * 0.029
-    set scorch to the glow from 0.073 to (0.22 + grain * 0.20) at charLine
-    set carbon to the glow from (0.044 + grain * 0.024) to (0.091 + cell * 0.067) at charLine
+    set scorch to heat * (the glow from 0.073 to (0.22 + grain * 0.20) at charLine)
+    set carbon to heat * (the glow from (0.044 + grain * 0.024) to (0.091 + cell * 0.067) at charLine)
     set emberEdge to the maximum of intact and (charLine * 0.37)
     set core to the glow from 0.000 to 0.024 at emberEdge
-    set ember to core * (0.11 + (the smooth transition from 0.30 to 0.78 at ashGrain) * 0.72)
+    set ember to heat * core * (0.11 + (the smooth transition from 0.30 to 0.78 at ashGrain) * 0.72)
     set ember to ember * (0.72 + (the sine of (x * 70.0 + clock * 9.0)) * 0.28)
-    set curl to the paper height at x along z from front
-    set slope to (the paper height at x along (z + 0.013) from front) - curl
+    set surfaceY to the paper height along z from front with curl crest
+    set slope to (the paper height along (z + 0.013) from front with curl crest) - surfaceY
     set folds to crease * 0.13 + ridge * 0.058
     set shade to (0.55 + grain * 0.19 + ((slope * 42.0) saturated) * 0.23) - folds
     set uvx to ((x + 1.16) / 2.32) saturated
@@ -301,15 +334,16 @@ to get the paper surface at {a value:x} and {a value:z} beside {a value:front} d
 
 # Solve the ray against the curled profile. Limit the bracket to the leading
 # edge so the ray can hit a curl above the hearth behind it.
-to get the paper hit from {a point:eye} along {a point:ray} to edge {a value:edge} up to {a value:background}:
+to get the paper hit from {a point:eye} along {a point:ray} to edge {a value:edge} with curl {a value:crest} up to {a value:background}:
     set near to the maximum of 0.05 and (((the near edge of the paper) - eye's z) / ray's z)
     set far to the minimum of background and ((edge - eye's z) / ray's z)
+    set rest to ((the resting paper height) - eye's y) / ray's y
+    set far to the minimum of far and rest
     set search to 0
     loop while search < 8:
         set middle to (near + far) * 0.5
-        set x to eye's x + middle * ray's x
         set z to eye's z + middle * ray's z
-        set height to the paper height at x along z from edge
+        set height to the paper height along z from edge with curl crest
         if (eye's y + middle * ray's y) > height:
             set near to middle
         else:
@@ -319,10 +353,12 @@ to get the paper hit from {a point:eye} along {a point:ray} to edge {a value:edg
 
 # A narrow combustion layer, with several depth samples only inside the plume.
 # These return emitted density and smoke density in the same sample.
-to get the paper flame at {a value:x}, {a value:y} and {a value:z} beside {a value:front} during {a value:clock}:
-    set foot to the paper height at x along front from front
+to get the paper flame at {a value:x}, {a value:y} and {a value:z} beside {a value:front} with heat {a value:heat} during {a value:clock}:
+    set crest to the paper curl at x from front with heat heat
+    set foot to the paper height along front from front with curl crest
     set rise to y - foot
-    set tail to the smooth transition from -1.69 to -0.89 at front
+    set remaining to front - (the near edge of the paper)
+    set tail to the smooth transition from 0.016 to 0.65 at remaining
     set bend to (the paper noise at (x * 3.6 + rise * 2.48) and (rise * 3.1 - clock * 1.71)) - 0.5
     set drift to (rise * rise * 0.29) + bend * rise * 0.69
     set wrinkled to x - drift
@@ -336,8 +372,9 @@ to get the paper flame at {a value:x}, {a value:y} and {a value:z} beside {a val
     set filaments to the paper noise at ((wrinkled + eddy * 0.066) * 20.3) and ((rise * 8.1 - clock * 6.3) + depth * 7.5)
     set updraft to the smooth transition from 0.24 to 0.77 at plume
     set pockets to the paper noise at (wrinkled * 5.1 + rise * 1.75) and (clock * 1.57 - rise * 1.31)
-    set fuel to tail * (0.15 + (the smooth transition from 0.21 to 0.74 at pockets) * 0.85)
-    set coreHeight to 0.060 + (0.14 + updraft * 0.60) * (the square root of fuel)
+    set fuel to tail * heat * (the smooth transition from 0.31 to 0.74 at pockets)
+    set sustained to 0.19 + (the smooth transition from 0.12 to 0.87 at remaining) * 0.81
+    set coreHeight to 0.048 + (0.14 + updraft * 0.60) * sustained * (the square root of fuel)
     set height to the maximum of 0.054 and (coreHeight + eddy * 0.22 * tail)
     set crown to the glow from (height * 0.65) to height at rise
     set hole to the smooth transition from 0.24 to 0.62 at (filaments * 0.52 + plume * 0.48)
@@ -353,7 +390,7 @@ to get the paper flame at {a value:x}, {a value:y} and {a value:z} beside {a val
 
 set clock to (the fractional part of (the shader time / 16.0)) * 16.0
 set progression to the smooth transition from 0.1 to 15.4 at clock
-set travel to 1.14 - progression * 2.87
+set travel to the paper travel at clock
 set width to the shader width
 set height to the shader height
 set u to ((the fragment x coordinate) * 2.0 - width) / height
@@ -373,15 +410,18 @@ set kind to the element at 1 in architecture
 set center to (travel - eye's z) / ray's z
 set front to the paper front at (eye's x + center * ray's x) with travel travel
 set edgeDepth to (front - eye's z) / ray's z
-set front to the paper front at (eye's x + edgeDepth * ray's x) with travel travel
+set edgeX to eye's x + edgeDepth * ray's x
+set front to the paper front at edgeX with travel travel
+set heat to the paper ignition at edgeX during clock
+set crest to the paper curl at edgeX from front with heat heat
 set slab to wall
-set bounds to the paper box distance from eye using inverse between (a point with x -1.16, y -0.004 and z (the near edge of the paper)) and (a point with x 1.16, y 0.40 and z (travel + 0.50))
+set bounds to the paper box distance from eye using inverse between (a point with x -1.16, y (the hearth floor height) and z (the near edge of the paper)) and (a point with x 1.16, y 0.40 and z (travel + 0.68))
 if bounds < wall:
-    set slab to the paper hit from eye along ray to edge front up to wall
+    set slab to the paper hit from eye along ray to edge front with curl crest up to wall
 set sheetx to eye's x + ray's x * slab
 set sheetz to eye's z + ray's z * slab
 set sheety to eye's y + ray's y * slab
-set paperHeight to the paper height at sheetx along sheetz from front
+set paperHeight to the paper height along sheetz from front with curl crest
 set outline to (the absolute value of sheetx) + (the paper noise at (sheetz * 51.0) and 1.9) * 0.016
 set paper to (outline < 1.16) and (sheetz > (the near edge of the paper) + 0.007) and (sheetz <= front + 0.002) and (sheety <= paperHeight + 0.004) and (slab > 0.1) and (slab < wall)
 set wallPoint to a point with x (eye's x + ray's x * wall), y (eye's y + ray's y * wall) and z (eye's z + ray's z * wall)
@@ -391,7 +431,7 @@ set green to the element at 1 in background
 set blue to the element at 2 in background
 set opaque to wall
 if paper:
-    set surface to the paper surface at sheetx and sheetz beside front during clock at scale (slab / height)
+    set surface to the paper surface at sheetx and sheetz beside front with curl crest during clock at scale (slab / height)
     set red to the element at 0 in surface
     set green to the element at 1 in surface
     set blue to the element at 2 in surface
@@ -406,13 +446,17 @@ if ((the absolute value of screenx) < 1.82) and (screeny > -0.07) and (screeny <
     set step to (0.061 + haze * 0.047) / ray's z
     set distance to edgeDepth + (0.56 + haze * 0.43) / ray's z
     set rayDistance to step * (the square root of (ray's x * ray's x + ray's y * ray's y + ray's z * ray's z))
+    set ahead to the paper front at (edgeX + 0.085) with travel travel
+    set behind to the paper front at (edgeX - 0.085) with travel travel
+    set slope to (ahead - behind) / 0.17
+    set edgeSlope to the maximum of -0.95 and (the minimum of 0.75 and slope)
     loop 13 times:
         if (distance > 0.1) and (distance < opaque):
             set px to eye's x + ray's x * distance
             set py to eye's y + ray's y * distance
             set pz to eye's z + ray's z * distance
-            set localFront to front - (px - (eye's x + ray's x * edgeDepth)) * 0.24
-            set gas to the paper flame at px, py and pz beside localFront during clock
+            set localFront to front + (px - edgeX) * edgeSlope
+            set gas to the paper flame at px, py and pz beside localFront with heat heat during clock
             set smoke to (the element at 1 in gas) * rayDistance * 2.7
             set hot to the element at 2 in gas
             set density to (the element at 0 in gas) * rayDistance * 14.0
@@ -431,15 +475,22 @@ if ((the absolute value of screenx) < 1.65) and (screeny > 0.20) and (screeny < 
         set age to the fractional part of (clock * 0.50 + id * 0.173)
         set seed to the paper grain seed from id and (the floor of (clock * 0.50 + id * 0.173))
         set x to ((seed - 0.50) * 1.98) + age * age * 0.27
-        set y to 0.30 + age * (0.47 + seed * 0.79)
-        set z to (the paper front at x with travel travel) + age * (0.32 + seed * 0.17)
+        set born to the maximum of 0.0 and (clock - age * 2.0)
+        set sourceX to (seed - 0.50) * 1.98
+        set ignition to the paper ignition at sourceX during born
+        set edge to the paper front at sourceX with travel (the paper travel at born)
+        set curl to the paper curl at sourceX from edge with heat ignition
+        set origin to the paper height along edge from edge with curl curl
+        set lift to age * (0.69 + seed * 0.91) - age * age * 0.99
+        set y to origin + lift
+        set z to edge + age * (0.32 + seed * 0.17)
         set depth to (z - eye's z) / ray's z
         set dx to (eye's x + ray's x * depth) - x
         set dy to (eye's y + ray's y * depth) - y
         set radius to the square root of (dx * dx + dy * dy * 0.65)
         set visibility to the smooth transition from 0.05 to 0.17 at age
         set visibility to visibility * (the glow from 0.41 to 0.94 at age)
-        set visibility to visibility * (the smooth transition from -1.97 to -1.42 at z)
+        set visibility to visibility * ignition * (the smooth transition from 0.035 to 0.30 at (edge - (the near edge of the paper)))
         set size to 0.0024 + ((depth * 0.44) / height)
         set spark to (the glow from size to (size * 2.1) at radius) * visibility
         set spin to age * 10.1 + seed * 31.7
