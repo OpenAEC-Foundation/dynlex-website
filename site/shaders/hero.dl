@@ -54,17 +54,8 @@ to [prepare website shader] {integer:index} [in] {a pointer to website state:sta
         set scene's loading to true
         request "graphics" containing (a copy of JSON node (scene's program)) for purpose 4 indexed index in state
 
-to advance the website frame {a pointer to UI view:view}:
-    set state to the website state in (view's instance)
-    advance website language analysis in state
-    advance the homepage drawing in state
-    advance the website shader preview in state
-    advance the website river in state
-    advance the website Farm in state
-    set visible to false
-    if state's route = "/index.html":
-        set canvas to the UI layout labeled "Live shader" in (view's layout)
-        set visible to (canvas's paint generation = view's paint count) and ((canvas's hit bounds' width > 0.0) and (canvas's hit bounds' height > 0.0))
+to advance the homepage shader carousel in {a pointer to website state:state} visible {boolean:visible}:
+    set view to state's view
     if visible:
         prepare website shader (state's requested shader) in state
     set selected to state's shaders + state's shader index
@@ -90,3 +81,16 @@ to advance the website frame {a pointer to UI view:view}:
             prepare website shader next in state
         if ((selected's paused) and ((state's shaders + next)'s resource != (0 as a pointer))) and (state's requested shader = state's shader index):
             advance to the next website shader in state
+
+to advance the website frame {a pointer to UI view:view}:
+    set state to the website state in (view's instance)
+    advance website language analysis in state
+    advance the homepage drawing in state
+    advance the website shader preview in state
+    advance the website river in state
+    advance the website Farm in state
+    set visible to false
+    if state's route = "/index.html":
+        set canvas to the UI layout labeled "Live shader" in (view's layout)
+        set visible to (canvas's paint generation = view's paint count) and ((canvas's hit bounds' width > 0.0) and (canvas's hit bounds' height > 0.0))
+    advance the homepage shader carousel in state visible visible
