@@ -139,6 +139,12 @@ try {
     await fs.writeFile(`.cache/site-failed-${graphicsMode}.png`, Buffer.from(screenshot.data, 'base64'));
     throw new Error(`Timed out: ${expression}\n${await evaluate('JSON.stringify({text:document.body.innerText,drawn:window.siteProbe.texts.slice(-20),preview:window.siteProbe.previewBounds,viewport:[innerWidth,innerHeight],language:window.siteProbe.languageMessages.slice(-12).map(message=>({method:message.method,uri:message.params?.textDocument?.uri})),diagnostics:window.siteProbe.diagnostics.slice(-2),source:document.querySelector("textarea")?.value,pauses:window.siteProbe.debugEvents})')}\n${stderr}`);
   };
+  const reloadStudioWithMotion = async () => {
+    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+    const loaded = await evaluate('performance.timeOrigin');
+    await command('Page.reload');
+    await waitFor(`performance.timeOrigin > ${loaded} && Boolean(window.siteProbe)`);
+  };
   await command('Runtime.enable'); await command('Page.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'deny' });
   const downloads = [];
@@ -484,6 +490,7 @@ try {
     await capture('canyon-homepage');
     await clickText('Edit');
     await waitFor('new URLSearchParams(location.search).get("scene")==="canyon-rim"');
+    await reloadStudioWithMotion();
     await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
     await waitFor('window.siteProbe.diagnostics.filter(result=>result.uri.endsWith("/canyon-rim.dl")).at(-1)?.diagnostics.length===0');
     await capture('canyon-studio');
@@ -499,6 +506,7 @@ try {
     await capture('paper-burn-homepage');
     await clickText('Edit');
     await waitFor('new URLSearchParams(location.search).get("scene")==="paper-burn"');
+    await reloadStudioWithMotion();
     await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
     await waitFor('window.siteProbe.diagnostics.filter(result=>result.uri.endsWith("/paper-burn.dl")).at(-1)?.diagnostics.length===0');
     await verifyPaperBurnPreview({command,evaluate,waitFor,controls,capture});

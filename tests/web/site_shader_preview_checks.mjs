@@ -67,7 +67,6 @@ export async function verifyCanyonPreview({command,evaluate,waitFor,controls,cap
   await controls.clickText('Apply');
   await waitFor(`${near("width",560)} && ${near("height",224)}`);
 
-  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   const clip=await evaluate(`({...(${bounds}),scale:1})`);
   const firstMotion=await measureMotion({command,evaluate},clip);
   assert(firstMotion.sky>0.08,`Cloud drift should be visible in the small preview: ${JSON.stringify(firstMotion)}`);
@@ -101,7 +100,6 @@ export async function verifyPaperBurnPreview({command,evaluate,waitFor,controls,
   const original=await resizePreview({command,evaluate},-155,46);
   await waitFor(`${near('width',original.width-155)} && ${near('height',226)}`);
   await capture('paper-burn-studio');
-  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   const clip=await evaluate(`({...(${bounds}),scale:1})`);
   const motion=await measureMotion({command,evaluate},clip);
   assert(motion.land>0.02,`The paper and fire should animate in the resized pane: ${JSON.stringify(motion)}`);
