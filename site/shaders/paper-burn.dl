@@ -21,6 +21,11 @@ the sill crown means: 1.66
 the room reference x means: -0.49
 the room reference y means: 1.05
 the room reference z means: -3.49
+the room projection center x means: 0.480
+the room projection center y means: 0.643
+the room projection scale x means: 0.745
+the room projection scale y means: 1.1175
+the room range of {a value:disparity} means: 1.0 / (0.046 + disparity * 0.094)
 
 to get the paper grain seed from {a value:x} and {a value:y}:
     set u to the fractional part of (x * 0.1031)
@@ -86,7 +91,7 @@ to get the paper reciprocal of {a value:component}:
     set sign to 1.0 if (component >= 0.0), else -1.0
     return sign / (the maximum of 0.00001 and (the absolute value of component))
 
-to get the paper box distance from {a point:eye} using {a point:inverse} between {a point:low} and {a point:high}:
+to get the paper box interval from {a point:eye} using {a point:inverse} between {a point:low} and {a point:high}:
     set firstx to (low's x - eye's x) * inverse's x
     set lastx to (high's x - eye's x) * inverse's x
     set firsty to (low's y - eye's y) * inverse's y
@@ -95,7 +100,7 @@ to get the paper box distance from {a point:eye} using {a point:inverse} between
     set lastz to (high's z - eye's z) * inverse's z
     set entry to the maximum of (the minimum of firstx and lastx) and (the maximum of (the minimum of firsty and lasty) and (the minimum of firstz and lastz))
     set leave to the minimum of (the maximum of firstx and lastx) and (the minimum of (the maximum of firsty and lasty) and (the maximum of firstz and lastz))
-    return entry if ((entry > 0.0) and (entry < leave)), else 90.0
+    return [entry, leave] as an aggregate of 2 floating-point number values
 
 # x and y here lie in the plane of the opening. The radius is one on
 # the inner edge of the stone arch, including its straight lower jambs.
@@ -108,8 +113,8 @@ to get the paper arch radius at {a value:x} and {a value:y}:
 # Each depth texel is a point in the room so a moving ray sees parallax.
 to get the room projection at {a value:x}, {a value:y} and {a value:z}:
     set forward to z - (the room reference z)
-    set u to 0.480 + ((x - (the room reference x)) / forward) * 0.745
-    set v to 0.643 - ((y - (the room reference y)) / forward) * 1.1175
+    set u to (the room projection center x) + ((x - (the room reference x)) / forward) * (the room projection scale x)
+    set v to (the room projection center y) - ((y - (the room reference y)) / forward) * (the room projection scale y)
     return [u, v] as an aggregate of 2 floating-point number values
 
 to get the room depth from {a point:eye} along {a point:ray}:
@@ -121,7 +126,7 @@ to get the room depth from {a point:eye} along {a point:ray}:
         set uv to the room projection at x, y and z
         set encoded to the sample from (the baked room depth) using (the hearth material filter) at uv with level 0.0
         set disparity to the element at 0 in encoded
-        set surface to (the room reference z) + (1.0 / (0.046 + disparity * 0.094))
+        set surface to (the room reference z) + (the room range of disparity)
         set distance to (surface - eye's z) / ray's z
     return distance
 
@@ -434,8 +439,8 @@ set progression to the smooth transition from 0.1 to 15.4 at clock
 set travel to the paper travel at clock
 set width to the shader width
 set height to the shader height
-set u to ((the fragment x coordinate) * 2.0 - width) / height
-set v to 1.0 - (((the fragment y coordinate) * 2.0) / height)
+set frameX to ((the fragment x coordinate) * 2.0 - width) / height
+set frameY to 1.0 - (((the fragment y coordinate) * 2.0) / height)
 set aspect to width / height
 set wide to the smooth transition from 2.25 to 8.0 at aspect
 set narrow to the glow from 0.48 to 1.05 at aspect
@@ -443,7 +448,7 @@ set lens to (the maximum of 1.0 and (1.08 / aspect)) - wide * 0.22
 set framing to -0.145 + wide * 0.030
 set aim to 0.107 + narrow * 0.17
 set eye to a point with x (-0.76 + progression * 0.57), y (1.09 - progression * 0.13) and z (-3.65 + progression * 0.28)
-set ray to a point with x (u * lens * 0.63 + aim), y (v * lens * 0.64 + framing) and z (1.0 + v * lens * 0.095)
+set ray to a point with x (frameX * lens * 0.63 + aim), y (frameY * lens * 0.64 + framing) and z (1.0 + frameY * lens * 0.095)
 set inverse to a point with x (the paper reciprocal of (ray's x)), y (the paper reciprocal of (ray's y)) and z (1.0 / ray's z)
 set architecture to the paper masonry hit from eye along ray using inverse
 set wall to the element at 0 in architecture
@@ -456,8 +461,10 @@ set front to the paper front at edgeX with travel travel
 set heat to the paper ignition at edgeX during clock
 set crest to the paper curl at edgeX from front with heat heat
 set slab to wall
-set bounds to the paper box distance from eye using inverse between (a point with x -1.16, y (the hearth floor height) and z (the near edge of the paper)) and (a point with x 1.16, y 0.40 and z (travel + 0.68))
-if bounds < wall:
+set bounds to the paper box interval from eye using inverse between (a point with x -1.16, y (the hearth floor height) and z (the near edge of the paper)) and (a point with x 1.16, y 0.40 and z (travel + 0.68))
+set paperEntry to the element at 0 in bounds
+set paperExit to the element at 1 in bounds
+if (paperEntry > 0.0) and (paperEntry < paperExit) and (paperEntry < wall):
     set slab to the paper hit from eye along ray to edge front with curl crest up to wall
 set sheetx to eye's x + ray's x * slab
 set sheetz to eye's z + ray's z * slab
@@ -478,74 +485,130 @@ if paper:
     set blue to the element at 2 in surface
     set opaque to slab
 
-# March only the plume, with a tighter interval below the combustion tips.
-# World-space density and attenuation keep the silhouette stable as the camera moves.
+# Intersect the ray with the fire's world-space support and its depth across
+# the burn front. Stop at opaque geometry before integrating the visible gas.
 set screenx to eye's x + center * ray's x
 set screeny to eye's y + center * ray's y
-if ((the absolute value of screenx) < 1.82) and (screeny > -0.07) and (screeny < 2.72):
-    set haze to the smooth transition from 0.80 to 1.63 at screeny
-    set step to (0.061 + haze * 0.047) / ray's z
-    set distance to edgeDepth + (0.56 + haze * 0.43) / ray's z
-    set rayDistance to step * (the square root of (ray's x * ray's x + ray's y * ray's y + ray's z * ray's z))
+set gasBounds to the paper box interval from eye using inverse between (a point with x -2.70, y (the hearth floor height) and z (travel - 0.99)) and (a point with x 2.70, y 2.48 and z (travel + 2.38))
+set entry to the maximum of 0.03 and (the element at 0 in gasBounds)
+set exit to the minimum of opaque and (the element at 1 in gasBounds)
+if exit > entry:
     set ahead to the paper front at (edgeX + 0.085) with travel travel
     set behind to the paper front at (edgeX - 0.085) with travel travel
     set slope to (ahead - behind) / 0.17
     set edgeSlope to the maximum of -0.95 and (the minimum of 0.75 and slope)
-    loop 13 times:
-        if (distance > 0.1) and (distance < opaque):
+    set inverseCrossing to the paper reciprocal of (ray's z - ray's x * edgeSlope)
+    set offset to (eye's z - front) - (eye's x - edgeX) * edgeSlope
+    set crossing to (0.0 - offset) * inverseCrossing
+    set crossingY to eye's y + ray's y * crossing
+    set haze to the smooth transition from 0.48 to 1.53 at crossingY
+    set backLimit to 0.66 + haze * 0.99
+    set firstPlane to (-0.52 - offset) * inverseCrossing
+    set lastPlane to (backLimit - offset) * inverseCrossing
+    set first to the maximum of entry and (the minimum of firstPlane and lastPlane)
+    set last to the minimum of exit and (the maximum of firstPlane and lastPlane)
+    if last > first:
+        set step to (last - first) / 16.0
+        set distance to last - step * 0.5
+        set rayDistance to step * (the square root of (ray's x * ray's x + ray's y * ray's y + ray's z * ray's z))
+        loop 16 times:
             set px to eye's x + ray's x * distance
             set py to eye's y + ray's y * distance
             set pz to eye's z + ray's z * distance
             set localFront to front + (px - edgeX) * edgeSlope
             set gas to the paper flame at px, py and pz beside localFront with heat heat during clock
-            set smoke to (the element at 1 in gas) * rayDistance * 2.7
+            set fromEdge to pz - localFront
+            set feather to (the smooth transition from -0.50 to -0.34 at fromEdge) * (the glow from (backLimit - 0.21) to backLimit at fromEdge)
+            set sides to the glow from 1.65 to 2.68 at (the absolute value of px)
+            set extent to (the smooth transition from -0.98 to -0.72 at (pz - travel)) * (the glow from 2.06 to 2.36 at (pz - travel))
+            set pathLength to feather * sides * extent * rayDistance
+            set smoke to (the element at 1 in gas) * pathLength * 2.7
             set hot to the element at 2 in gas
-            set density to (the element at 0 in gas) * rayDistance * 14.0
+            set density to (the element at 0 in gas) * pathLength * 14.0
             set opacity to density / (1.0 + density)
             set light to opacity * (0.70 + hot * 1.60)
             set transmission to (1.0 - opacity) * (1.0 - smoke)
             set red to red * transmission + light * 1.24 + smoke * (0.079 + hot * 0.12)
             set green to green * transmission + light * (0.064 + hot * hot * 0.64) + smoke * (0.073 + hot * 0.038)
             set blue to blue * transmission + light * (0.004 + hot * hot * hot * 0.30) + smoke * 0.067
-        set distance to distance - step
+            set distance to distance - step
 
-# A few short-lived flecks of hot paper lift out of the edge in world space.
-if ((the absolute value of screenx) < 1.65) and (screeny > 0.20) and (screeny < 1.95):
+# A rising draft carries some embers across the sill. The endpoints are on
+# either the hearth or the open aisle in the room's depth bake.
+if ((the absolute value of screenx) < 2.15) and (screeny > -0.48) and (screeny < 2.73):
     set id to 0.0
     loop 9 times:
-        set age to the fractional part of (clock * 0.50 + id * 0.173)
-        set seed to the paper grain seed from id and (the floor of (clock * 0.50 + id * 0.173))
-        set x to ((seed - 0.50) * 1.98) + age * age * 0.27
-        set born to the maximum of 0.0 and (clock - age * 2.0)
-        set sourceX to (seed - 0.50) * 1.98
-        set ignition to the paper ignition at sourceX during born
-        set edge to the paper front at sourceX with travel (the paper travel at born)
-        set curl to the paper curl at sourceX from edge with heat ignition
-        set origin to the paper height along edge from edge with curl curl
-        set lift to age * (0.69 + seed * 0.91) - age * age * 0.99
-        set y to origin + lift
-        set z to edge + age * (0.32 + seed * 0.17)
-        set depth to (z - eye's z) / ray's z
-        set dx to (eye's x + ray's x * depth) - x
-        set dy to (eye's y + ray's y * depth) - y
-        set radius to the square root of (dx * dx + dy * dy * 0.65)
-        set visibility to the smooth transition from 0.05 to 0.17 at age
-        set visibility to visibility * (the glow from 0.41 to 0.94 at age)
-        set visibility to visibility * ignition * (the smooth transition from 0.035 to 0.30 at (edge - (the near edge of the paper)))
-        set size to 0.0024 + ((depth * 0.44) / height)
-        set spark to (the glow from size to (size * 2.1) at radius) * visibility
-        set spin to age * 10.1 + seed * 31.7
-        set sideways to dx * (the cosine of spin) + dy * (the sine of spin)
-        set upright to dy * (the cosine of spin) - dx * (the sine of spin)
-        set distance to (the absolute value of sideways) + (the absolute value of upright) * (1.3 + seed * 2.0)
-        set flake to (the glow from 0.009 to 0.019 at distance) * visibility * (the smooth transition from 0.52 to 0.84 at seed)
-        if depth < opaque:
-            set red to (red * (1.0 - flake * 0.83)) + flake * 0.158 + spark * 1.80
-            set green to (green * (1.0 - flake * 0.83)) + flake * 0.052 + spark * 0.53
-            set blue to (blue * (1.0 - flake * 0.83)) + flake * 0.022 + spark * 0.043
+        set phase to clock / 3.24 + id * 0.173
+        set cycle to the floor of phase
+        set age to (phase - cycle) * 3.24
+        set born to clock - age
+        if (born >= 0.0) and (born < 12.8):
+            set seed to the paper grain seed from id and cycle
+            set drift to the paper grain seed from (cycle + 4.9) and (id + 6.1)
+            set sourceX to (drift - 0.50) * 1.94
+            set ignition to the paper ignition at sourceX during born
+            set edge to the paper front at sourceX with travel (the paper travel at born)
+            set release to ignition * (the smooth transition from 0.035 to 0.30 at (edge - (the near edge of the paper)))
+            if release > 0.0:
+                set curl to the paper curl at sourceX from edge with heat ignition
+                set originY to the paper height along edge from edge with curl curl
+                set roomward to seed > 0.74
+                set flight to 0.53 + seed * 0.51
+                set landX to sourceX + (seed - 0.50) * 1.29
+                set landY to the hearth floor height
+                set driftZ to edge + 0.17 + drift * 0.68
+                set landZ to the minimum of ((the sill front) - 0.09) and driftZ
+                if roomward:
+                    set roomU to 0.475 + seed * 0.028 + drift * 0.075
+                    set roomV to 0.742 + drift * 0.033
+                    set uv to [roomU, roomV] as an aggregate of 2 floating-point number values
+                    set encoded to the sample from (the baked room depth) using (the hearth material filter) at uv with level 0.0
+                    set forward to the room range of (the element at 0 in encoded)
+                    set landX to (the room reference x) + ((roomU - (the room projection center x)) / (the room projection scale x)) * forward
+                    set landY to (the room reference y) + (((the room projection center y) - roomV) / (the room projection scale y)) * forward
+                    set landZ to (the room reference z) + forward
+                    set flight to 1.58 + drift * 0.27
+                set progress to (age / flight) saturated
+                set x to sourceX + (landX - sourceX) * progress
+                set z to edge + (landZ - edge) * progress
+                set arc to flight * flight * 2.55 * progress * (1.0 - progress)
+                set y to originY + (landY - originY) * progress + arc + 0.004
+                set landed to age >= flight
+                set cooling to the maximum of 0.0 and (age - flight)
+                set heat to (the glow from 0.11 to (0.61 + seed * 0.60) at cooling) * release
+                set heat to heat * (the smooth transition from 0.015 to 0.095 at age)
+                set depth to (z - eye's z) / ray's z
+                set dx to (eye's x + ray's x * depth) - x
+                set dy to (eye's y + ray's y * depth) - y
+                set radius to the square root of (dx * dx + dy * dy * 0.72)
+                set size to 0.0025 + ((depth * 0.46) / height)
+                set visible to depth < opaque
+                if landed:
+                    set landingKind to 4.0 if roomward, else 1.0
+                    set visible to (kind = landingKind) and (opaque = wall)
+                    set fx to wallPoint's x - landX
+                    set fz to wallPoint's z - landZ
+                    if roomward and visible:
+                        # Reproject the floor decal so small differences in the
+                        # sampled surface depth cannot bury a landed ember.
+                        set surfaceRange to wallPoint's z - (the room reference z)
+                        set landingRange to landZ - (the room reference z)
+                        set scale to landingRange / surfaceRange
+                        set fx to ((wallPoint's x - (the room reference x)) * scale) - (landX - (the room reference x))
+                        set fz to (((wallPoint's y - (the room reference y)) * scale) - (landY - (the room reference y))) * 2.45
+                    set radius to the square root of (fx * fx + fz * fz * 0.52)
+                    set size to size * 1.40
+                if visible:
+                    set core to the glow from size to (size * 2.1) at radius
+                    set halo to (the glow from (size * 0.6) to (size * 4.1) at radius) * 0.19
+                    set glow to (core + halo) * heat
+                    set flake to core * release * 0.69
+                    set red to red * (1.0 - flake) + flake * 0.036 + glow * 1.75
+                    set green to green * (1.0 - flake) + flake * 0.029 + glow * (0.32 + heat * 0.20)
+                    set blue to blue * (1.0 - flake) + flake * 0.023 + glow * 0.027
         set id to id + 1.0
 
-set vignette to 1.0 - (the smooth transition from 0.56 to 2.35 at (u * u * 0.52 + v * v * 0.46)) * 0.40
+set vignette to 1.0 - (the smooth transition from 0.56 to 2.35 at (frameX * frameX * 0.52 + frameY * frameY * 0.46)) * 0.40
 set fade to (0.16 + (the smooth transition from 0.0 to 0.42 at clock) * 0.84) * (0.16 + (the glow from 15.64 to 15.99 at clock) * 0.84)
 set exposure to vignette * fade
 set red to (red * 1.23) / (1.0 + red * 0.45)
