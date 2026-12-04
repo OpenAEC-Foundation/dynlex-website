@@ -55,7 +55,14 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
     def test_default_runs_all_scenarios_and_backends_in_private_displays(self):
         result, calls = self.run_launcher()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 39)
+        scenarios = [
+            'general', 'canyon', 'paper-burn', 'visual-repairs', 'inline-execution',
+            'instances', 'run-controls', 'editor-context', 'project', 'debugger',
+            'studio-layout', 'libraries', 'farm', 'river-inspection', 'river',
+        ]
+        modes = ['webgpu', 'webgl-no-adapter', 'webgl-no-api']
+        expected_calls = {(scenario, mode) for scenario in scenarios for mode in modes}
+        self.assertEqual(len(calls), len(expected_calls))
         actual = set()
         for call in calls:
             self.assertEqual(call['background'], '1')
@@ -66,10 +73,7 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
             self.assertEqual(Path(call['args'][4]).name, expected)
             self.assertTrue(call['args'][5].endswith('site with spaces'))
             actual.add((call['scenario'], call['args'][6]))
-        self.assertEqual(actual, {(scenario, mode) for scenario in
-                         ['general', 'visual-repairs', 'inline-execution', 'instances', 'run-controls', 'editor-context',
-                          'project', 'debugger', 'studio-layout', 'libraries', 'farm', 'river-inspection', 'river'] for mode in
-                         ['webgpu', 'webgl-no-adapter', 'webgl-no-api']})
+        self.assertEqual(actual, expected_calls)
 
     def test_farm_can_be_selected_without_running_other_scenarios(self):
         result, calls = self.run_launcher(DYNLEX_SITE_SCENARIO='farm', DYNLEX_TEST_GRAPHICS='webgl')
