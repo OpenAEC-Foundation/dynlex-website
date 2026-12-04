@@ -5,7 +5,6 @@ import {mkdtemp, readFile, rm, stat} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {assertNanoGeometry} from './homepage_shader_point_cloud.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
 const directory=path.resolve(process.argv[2]??path.join(root,'build/site'));
@@ -74,7 +73,19 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   assert(farmClear[2]>farmClear[1]&&farmClear[1]>farmClear[0],'The Farm clear color must share its blue atmosphere');
   const application=JSON.parse(await readFile(path.join(directory,'application.json'),'utf8'));
   const scenes=JSON.parse(await readFile(path.join(directory,'assets/shaders/index.json'),'utf8'));
-  assertNanoGeometry(scenes.find(scene=>scene.id==='nano-choreography'),directory,root);
+  const paper=scenes.at(-1);
+  assert.equal(paper.id,'paper-burn');
+  assert.deepEqual(paper.stages,['fragment']);
+  const paperSource=await readFile(path.join(root,paper.source),'utf8');
+  assert.equal(await readFile(path.join(directory,'assets/shaders/paper-burn.dl'),'utf8'),paperSource);
+  assert.equal(snapshot[paper.source],paperSource);
+  assert.equal(paper.program.passes.length,1);
+  assert(paper.program.passes[0].uniforms.some(uniform=>uniform.name==='time'),'Paper Burn lost its clock');
+  assert.deepEqual(paper.program.assets.filter(asset=>asset.source).map(asset=>[asset.name,asset.format]),[
+    ['hearth_materials','rgba8unorm-srgb'],['hearth_room','rgba8unorm-srgb'],['hearth_room_depth','rgba8unorm-srgb']
+  ]);
+  for(const asset of paper.program.assets.filter(asset=>asset.source))
+    assert((await stat(path.join(directory,asset.source))).isFile(),asset.source);
   const canyon=scenes.find(scene=>scene.id==='canyon-rim');
   const canyonSource=await readFile(path.join(root,canyon.source),'utf8');
   assert.equal(await readFile(path.join(directory,'assets/shaders/canyon-rim.dl'),'utf8'),canyonSource);

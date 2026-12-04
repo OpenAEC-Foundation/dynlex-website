@@ -45,20 +45,6 @@ require condition ((the JSON member named "draws" in first)'s length = 0) report
 require condition ((the JSON text named "source" in buffer) = "assets/shaders/geometry/canyon-rim.f32") reporting "The landscape lost its vertex source"
 require condition ((the JSON text named "indices" in first) = "assets/shaders/geometry/canyon-rim.u32") reporting "The landscape lost its index source"
 free program
-set linked to the linkage of nano choreography using stages stored as "source"
-require condition (linked succeeded) reporting "The point-cloud shader did not link"
-set program to linked's program
-set passes to the JSON member named "passes" in program
-require condition (passes's length = 2) reporting "The point-cloud shader lost its background pass"
-set second to the JSON value at index 1 in passes
-set blend to the JSON member named "blend" in (the JSON value at index 0 in (the JSON member named "pipelines" in second))
-require condition ((the JSON text named "dstFactor" in (the JSON member named "color" in blend)) = "one") reporting "The point cloud lost its additive blend"
-require condition ((the JSON text named "load" in (the JSON member named "color" in second)) = "load") reporting "The point cloud stopped preserving its background"
-require condition ((the JSON number named "renderPass" in second) = 1.0) reporting "The point-cloud pass lost its shader layer"
-set buffer to the JSON value at index 0 in (the JSON member named "vertexBuffers" in second)
-require condition ((the JSON text named "source" in buffer) = "assets/shaders/geometry/vitruvian-points.f32") reporting "A static vertex source was not preserved."
-require condition ((the JSON member named "indices" in second) is JSON null) reporting "A point cloud acquired an index source."
-free program
 set vertex to the JSON member named "vertex" in stages
 add (a JSON object containing [JSON text "name" is "Normal", JSON number "location" is 1, JSON text "format" is "float32x3"]) to the JSON array (the JSON member named "vertexInputs" in vertex)
 set linked to the linkage of canyon rim using stages stored as "source"

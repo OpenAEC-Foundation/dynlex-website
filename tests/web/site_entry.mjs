@@ -9,7 +9,7 @@ assert.equal(requests[0].payload.sources['linked.dl'], 'import lib/std.dl\nprint
 assert.equal(requests[0].payload.sources['provided.dl'], 'a project helper means: 7');
 assert.deepEqual(requests.slice(1).map(request => request.service), ['log', 'log', 'log', 'log', 'fetch', 'fetch', 'compiler']);
 assert.equal(requests[5].payload.url, 'assets/shaders/canyon-rim.dl');
-assert.equal(requests[6].payload.url, 'assets/shaders/nano-choreography.dl');
+assert.equal(requests[6].payload.url, 'assets/shaders/paper-burn.dl');
 assert.equal(requests[7].payload.target, 'shader');
 assert.equal(requests[7].payload.sources['preview.dl'], 'shader source');
 assert.deepEqual(cancelled, [1, 6, 7], 'Replacing the source entry did not stop its previous program or scene fetch');

@@ -37,32 +37,17 @@ python3 tools/homepage-shaders/generate-canyon.py \
 ./scripts/build_web_root.sh
 ```
 
-## Volumetric geometry
+## Paper Burn
 
-`nano-choreography.dl` projects a deterministic density cloud generated from
-[The Vitruvian Man by Fri](https://sketchfab.com/3d-models/the-vitruvian-man-6c0b99ce8463468fbd00f304dbe7e105),
-licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Download the pinned archive through Sketchfab, extract `Vitruvian.stl`, verify
-the hashes recorded in `generate-point-cloud.py`, then run:
+Paper Burn uses one live fragment pass in the homepage and Studio. The WebP
+textures provide world-space hearth materials and baked daylight for the room.
+The room also has a linear disparity texture. The shader intersects it in the
+camera's reference frame so nearer furniture shifts relative to the walls.
+The curved paper, ash, flames, reflected firelight, smoke, and embers are
+computed live. The depth model runs only while preparing the room asset.
 
-```bash
-blender --background --python tools/homepage-shaders/generate-point-cloud.py -- \
-  --stl .cache/homepage-shaders/source/The_Vitruvian_Man/Vitruvian.stl \
-  --output site/assets/shaders/geometry/vitruvian-points.f32 \
-  --metadata site/assets/shaders/geometry/vitruvian-points.json
-./scripts/build_web_root.sh
-```
-
-The geometry file stores one `float32x4` record for each vertex of every point
-micro-triangle. Each axis uses the `paired-unorm12` encoding to carry both the
-procedural motorcycle source coordinate and the model-derived Vitruvian target
-coordinate. This lets the same point population form both shapes without a
-second buffer or a runtime geometry generator. Recursive spatial bisection
-pairs neighboring regions of both shapes, so coherent flocks travel together
-instead of dissolving into a random cloud. The fourth coordinate combines the
-micro-triangle corner with a wheel bit, allowing the vertex shader to rotate the
-generated tires, hubs, and spokes without moving nearby frame points. Its
-metadata records the encoding, pairing, creator,
-license, source URL, source hashes, modifications, generator seed, and density
-counts. The packaged render graph names the compiled stages and geometry assets; rebuilding
-updates them together.
+The room bake and material photographs use ImageGen. The room prompt set a
+low camera inside a furnished late-medieval manor room with window daylight.
+The material prompts specified face-on, neutrally lit limestone, flagstones,
+rag paper and soot. The disparity bake uses
+[Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small).

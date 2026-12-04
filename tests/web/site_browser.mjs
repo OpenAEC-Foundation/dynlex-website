@@ -30,7 +30,7 @@ import {verifyRiverInspection} from './site_river_inspection_checks.mjs';
 import {verifyHomeShader, verifyMobileSwipe, verifyResponsiveHome, clickHomepageShader} from './site_home_interaction_checks.mjs';
 import {verifyHomepageStory,verifyWebsiteSource} from './site_homepage_story_checks.mjs';
 import {verifyContextLoss} from './site_context_loss_checks.mjs';
-import {verifyCanyonPreview} from './site_shader_preview_checks.mjs';
+import {verifyCanyonPreview,verifyPaperBurnPreview} from './site_shader_preview_checks.mjs';
 
 const directory = path.resolve(process.argv[2] || 'build/site');
 const graphicsMode = process.argv[3] || 'system';
@@ -486,6 +486,21 @@ try {
     await waitFor('window.siteProbe.diagnostics.filter(result=>result.uri.endsWith("/canyon-rim.dl")).at(-1)?.diagnostics.length===0');
     await capture('canyon-studio');
     await verifyCanyonPreview({command,evaluate,waitFor,controls,capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'paper-burn') {
+    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await waitFor('window.siteProbe.heroFrames > 0');
+    const initialFrames=await evaluate('window.siteProbe.heroFrames');
+    await clickHomepageShader({evaluate,controls},-1);
+    await waitFor(`['paper-hearth.webp','paper-room.webp','paper-room-depth.webp'].every(asset=>
+      performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/'+asset)))`);
+    await waitFor(`window.siteProbe.heroFrames > ${initialFrames}`);
+    await pause(600);
+    await capture('paper-burn-homepage');
+    await clickText('Edit');
+    await waitFor('new URLSearchParams(location.search).get("scene")==="paper-burn"');
+    await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
+    await waitFor('window.siteProbe.diagnostics.filter(result=>result.uri.endsWith("/paper-burn.dl")).at(-1)?.diagnostics.length===0');
+    await verifyPaperBurnPreview({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'homepage') {
     await verifyHomeShader({command,evaluate,waitFor});
     await verifyResponsiveHome({command,evaluate,waitFor,capture});
@@ -708,13 +723,13 @@ try {
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await studioToolbar({controls,evaluate,command,waitFor},'Pause');
   await studioToolbar({controls,evaluate,command,waitFor},'Run');
-  for (const scene of ['event-horizon', 'canyon-rim', 'nano-choreography']) {
+  for (const scene of ['event-horizon', 'canyon-rim', 'paper-burn']) {
     const url = '/ide/index.html?' + new URLSearchParams({ mode: 'shader', scene });
     await evaluate(`window.siteProbe.texts.length = 0; history.pushState(null, '', ${JSON.stringify(url)}); dispatchEvent(new PopStateEvent('popstate'))`);
     await waitFor(`window.siteProbe.texts.includes(${JSON.stringify(scene + '.dl')}) && window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))`);
     await waitFor(`window.siteProbe.diagnostics.some(result => result.uri.endsWith(${JSON.stringify('/' + scene + '.dl')}) && result.diagnostics.length === 0)`);
     assert.deepEqual(await evaluate('window.siteProbe.builds.at(-1).stages'),
-      scene === 'event-horizon' ? ['fragment'] : ['fragment', 'vertex']);
+      scene === 'canyon-rim' ? ['fragment', 'vertex'] : ['fragment']);
     await pause(500); await capture('shader-' + scene);
   }
   await verifyHomepageStory({command,evaluate,waitFor,controls,capture});

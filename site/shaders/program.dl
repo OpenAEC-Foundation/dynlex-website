@@ -33,7 +33,8 @@ to get [the error supplying website shader uniforms from] {a pointer to JSON val
         increment index
     return ""
 
-to get [a linked render pass for] {live shader:shader} [drawing geometry] {boolean:mesh} [using] {a pointer to JSON value:stages} [stored as] {C string:kind}:
+to get [a linked render pass for] {live shader:shader} [using] {a pointer to JSON value:stages} [stored as] {C string:kind}:
+    set mesh to shader's geometry's kind != 0
     set fragment to the JSON member named "fragment" in stages
     set pass to a JSON object containing [
         JSON child "uniforms" is (a new JSON-RPC array), JSON child "resources" is (a new JSON-RPC array),
@@ -54,22 +55,15 @@ to get [a linked render pass for] {live shader:shader} [drawing geometry] {boole
     set buffers to a new JSON-RPC array
     set indices to a new JSON-RPC null
     set draws to a new JSON-RPC array
-    set blend to "opaque"
     set depth to a new JSON-RPC null
-    set layer to 0
     if mesh:
         free vertex
         set vertex to the linked UI shader stage (the JSON member named "vertex" in stages) stored as kind
         set source to a new JSON-RPC text for (shader's geometry's path)
-        if shader's geometry's kind = 3:
-            free depth
-            set depth to a UI shader depth attachment using (a UI shader image view of "depth" at level 0 layer 0) loading "clear" storing "discard" cleared to 1.0
-        if shader's geometry's indices != "":
-            free indices
-            set indices to a new JSON-RPC text for (shader's geometry's indices)
-        if shader's geometry's kind = 2:
-            set blend to "additive"
-            set layer to 1
+        free depth
+        set depth to a UI shader depth attachment using (a UI shader image view of "depth" at level 0 layer 0) loading "clear" storing "discard" cleared to 1.0
+        free indices
+        set indices to a new JSON-RPC text for (shader's geometry's indices)
         add (a JSON object containing [
             JSON number "arrayStride" is 16, JSON text "stepMode" is "vertex", JSON child "source" is source,
             JSON child "attributes" is (a JSON array containing [a JSON object containing [JSON number "shaderLocation" is 0, JSON number "offset" is 0, JSON text "format" is "float32x4"]])
@@ -81,9 +75,9 @@ to get [a linked render pass for] {live shader:shader} [drawing geometry] {boole
         JSON child "fragment" is (the linked UI shader stage fragment stored as kind), JSON child "vertex" is vertex,
         JSON child "vertexBuffers" is buffers, JSON child "indices" is indices, JSON child "draws" is draws,
         JSON child "depth" is depth,
-        JSON child "pipelines" is (a JSON array containing [a UI shader raster state culling "none" facing "ccw" writing depth (depth is not JSON null) comparing ("less" if (depth is not JSON null), else "always") blending blend]),
-        JSON child "color" is (a UI shader color attachment using (a UI shader image view of "output" at level 0 layer 0) resolving into (a new JSON-RPC null) loading ("load" if (layer = 1), else "clear") storing "store" cleared to [0.0,0.0,0.0,1.0]),
-        JSON text "topology" is "triangle-list", JSON number "renderPass" is layer
+        JSON child "pipelines" is (a JSON array containing [a UI shader raster state culling "none" facing "ccw" writing depth (depth is not JSON null) comparing ("less" if (depth is not JSON null), else "always") blending "opaque"]),
+        JSON child "color" is (a UI shader color attachment using (a UI shader image view of "output" at level 0 layer 0) resolving into (a new JSON-RPC null) loading "clear" storing "store" cleared to [0.0,0.0,0.0,1.0]),
+        JSON text "topology" is "triangle-list", JSON number "renderPass" is 0
     ]
     set index to 0
     loop while index < (the length of entries):
@@ -91,23 +85,24 @@ to get [a linked render pass for] {live shader:shader} [drawing geometry] {boole
         increment index
     return a successful UI shader linkage to pass
 
+to get [a packaged website shader image named] {C string:name} [from] {C string:path} [storing] {C string:format} [sized] {integer:width} [by] {integer:height} [with] {integer:mips} [levels]:
+    set asset to a UI shader image named name storing format sized width by height with mips levels
+    set JSON member (JSON text "source" is path) in asset
+    return asset
+
 to get the linkage of {live shader:shader} using {a pointer to JSON value:stages} stored as {C string:kind}:
-    set passes to a new JSON-RPC array
-    if (shader's geometry's kind = 0) or (shader's geometry's kind = 2):
-        set linked to a linked render pass for shader drawing geometry false using stages stored as kind
-        if linked failed:
-            free passes
-            return linked
-        add (linked's program) to the JSON array passes
-    if shader's geometry's kind != 0:
-        set linked to a linked render pass for shader drawing geometry true using stages stored as kind
-        if linked failed:
-            free passes
-            return linked
-        add (linked's program) to the JSON array passes
+    set linked to a linked render pass for shader using stages stored as kind
+    if linked failed:
+        return linked
+    set passes to a JSON array containing [linked's program]
     set assets to a JSON array containing [a UI shader frame image named "output" storing "rgba8unorm-srgb"]
     if shader's geometry's kind = 3:
         add (a UI shader frame image named "depth" storing "depth24plus") to the JSON array assets
+    if shader's id = "paper-burn":
+        add (a packaged website shader image named "hearth_materials" from "assets/shaders/paper-hearth.webp" storing "rgba8unorm-srgb" sized 1024 by 1024 with 5 levels) to the JSON array assets
+        add (a packaged website shader image named "hearth_room" from "assets/shaders/paper-room.webp" storing "rgba8unorm-srgb" sized 1536 by 1024 with 1 levels) to the JSON array assets
+        add (a packaged website shader image named "hearth_room_depth" from "assets/shaders/paper-room-depth.webp" storing "rgba8unorm-srgb" sized 768 by 512 with 1 levels) to the JSON array assets
+        add (a UI shader smooth sampler named "hearth_material_filter") to the JSON array assets
     set program to a JSON object containing [JSON text "operation" is "shader", JSON text "output" is "output", JSON child "assets" is assets, JSON child "passes" is passes]
     set error to the error in UI shader graph program
     if error != "":

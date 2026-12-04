@@ -59,10 +59,10 @@ free query
 require condition (the website editor uses shaders in (the address of state)) reporting "A shader scene link did not select its editor"
 require condition (state's shader editor's description's geometry's kind = 3) reporting "A scene link lost its terrain geometry"
 require condition (state's shader editor's source request = state's requests' id) reporting "A scene source load has no request owner"
-set query to a JSON object containing [JSON text "mode" is "shader", JSON text "scene" is "nano-choreography"]
+set query to a JSON object containing [JSON text "mode" is "shader", JSON text "scene" is "paper-burn"]
 apply website editor entry query in (the address of state)
 free query
-require condition (state's shader editor's description's geometry's kind = 2) reporting "Replacing a scene did not replace its geometry"
+require condition (state's shader editor's description's geometry's kind = 0) reporting "Switching from the terrain to Paper Burn retained the terrain geometry"
 set query to a JSON object containing [JSON text "mode" is "shader", JSON text "code" is "shader source", JSON text "name" is "preview.dl"]
 apply website editor entry query in (the address of state)
 free query

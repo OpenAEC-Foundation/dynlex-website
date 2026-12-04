@@ -5,6 +5,17 @@ const bounds = 'window.siteProbe.previewBounds';
 const nativeFullscreen = 'document.fullscreenElement===document.querySelector("main")';
 const near = (axis,value)=>`Math.abs(${bounds}?.${axis}-(${value}))<2`;
 
+async function resizePreview({command,evaluate},horizontal,vertical) {
+  const original=await evaluate(bounds);
+  const press={x:Math.floor(original.x+original.width-12),y:Math.floor(original.y+original.height-12)};
+  await command('Input.dispatchMouseEvent',{type:'mouseMoved',...press});
+  await command('Input.dispatchMouseEvent',{type:'mousePressed',...press,button:'left',buttons:1,clickCount:1});
+  const end={x:press.x+horizontal,y:press.y+vertical};
+  await command('Input.dispatchMouseEvent',{type:'mouseMoved',...end,buttons:1});
+  await command('Input.dispatchMouseEvent',{type:'mouseReleased',...end,button:'left',clickCount:1});
+  return original;
+}
+
 async function measureMotion({command,evaluate}, clip) {
   const shot=async()=>(await command('Page.captureScreenshot',{format:'png',clip})).data;
   const before=await shot();
@@ -37,15 +48,8 @@ async function measureMotion({command,evaluate}, clip) {
 export async function verifyCanyonPreview({command,evaluate,waitFor,controls,capture}) {
   await command('Emulation.setDeviceMetricsOverride',{width:1280,height:1000,deviceScaleFactor:1,mobile:false});
   await waitFor(`innerHeight===1000 && ${near("height",180)}`);
-  const original=await evaluate(bounds);
   const builds=await evaluate('window.siteProbe.builds.length');
-
-  const press={x:Math.floor(original.x+original.width-12),y:Math.floor(original.y+original.height-12)};
-  await command('Input.dispatchMouseEvent',{type:'mouseMoved',...press});
-  await command('Input.dispatchMouseEvent',{type:'mousePressed',...press,button:'left',buttons:1,clickCount:1});
-  const end={x:press.x-165,y:press.y+32};
-  await command('Input.dispatchMouseEvent',{type:'mouseMoved',...end,buttons:1});
-  await command('Input.dispatchMouseEvent',{type:'mouseReleased',...end,button:'left',clickCount:1});
+  const original=await resizePreview({command,evaluate},-165,32);
   await waitFor(`${near("width",original.width-165)} && ${near("height",212)}`);
 
   await controls.clickText('Size');
@@ -88,4 +92,24 @@ export async function verifyCanyonPreview({command,evaluate,waitFor,controls,cap
   await waitFor(`${near("width",original.width)} && ${near("height",180)}`);
   assert.equal(await evaluate('window.siteProbe.builds.length'),builds,'Resizing or full screen rebuilt the shader');
   console.log('Canyon Rim visibly animates in Studio and preserves its shader across drag, exact sizing and full screen.');
+}
+
+export async function verifyPaperBurnPreview({command,evaluate,waitFor,controls,capture}) {
+  await command('Emulation.setDeviceMetricsOverride',{width:1280,height:1000,deviceScaleFactor:1,mobile:false});
+  await waitFor(`innerHeight===1000 && ${near('height',180)}`);
+  const builds=await evaluate('window.siteProbe.builds.length');
+  const original=await resizePreview({command,evaluate},-155,46);
+  await waitFor(`${near('width',original.width-155)} && ${near('height',226)}`);
+  await capture('paper-burn-studio');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  const clip=await evaluate(`({...(${bounds}),scale:1})`);
+  const motion=await measureMotion({command,evaluate},clip);
+  assert(motion.land>0.02,`The paper and fire should animate in the resized pane: ${JSON.stringify(motion)}`);
+  await controls.clickText('Full screen');
+  await waitFor(`${nativeFullscreen} && ${near('width','innerWidth')} && ${near('height','innerHeight')}`);
+  await capture('paper-burn-fullscreen');
+  await controls.key('Escape','Escape',27);
+  await waitFor(`!(${nativeFullscreen}) && ${near('height',226)}`);
+  assert.equal(await evaluate('window.siteProbe.builds.length'),builds,'Resizing or full screen rebuilt Paper Burn');
+  console.log('Paper Burn loaded its assets, opened in Studio, and animated in the resized pane and fullscreen.');
 }

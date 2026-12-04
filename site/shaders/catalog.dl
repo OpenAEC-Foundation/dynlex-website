@@ -10,7 +10,6 @@ class:
         indices as a C string
 
 full screen means: @intrinsic("construct", shader geometry, 0, "", "", "")
-point cloud from {C string:path} described by {C string:metadata} means: @intrinsic("construct", shader geometry, 2, path, metadata, "")
 indexed landscape from {C string:path} with indices {C string:indices} described by {C string:metadata} means: @intrinsic("construct", shader geometry, 3, path, metadata, indices)
 
 class:
@@ -34,10 +33,10 @@ section shader {name} with id {C string:id} titled {C string:title} from {C stri
 shader event horizon with id "event-horizon" titled "Into the Event Horizon" from "site/shaders/event-horizon.dl" lasting 11 seconds:
     full screen
 
-shader nano choreography with id "nano-choreography" titled "Nano Choreography" from "site/shaders/nano-choreography.dl" lasting 11 seconds:
-    point cloud from "assets/shaders/geometry/vitruvian-points.f32" described by "assets/shaders/geometry/vitruvian-points.json"
-
 shader canyon rim with id "canyon-rim" titled "Canyon Rim" from "site/shaders/canyon-rim.dl" lasting 11 seconds:
     indexed landscape from "assets/shaders/geometry/canyon-rim.f32" with indices "assets/shaders/geometry/canyon-rim.u32" described by "assets/shaders/geometry/canyon-rim.json"
 
-the site's shaders means: [event horizon, canyon rim, nano choreography]
+shader paper burn with id "paper-burn" titled "Paper Burn" from "site/shaders/paper-burn.dl" lasting 16 seconds:
+    full screen
+
+the site's shaders means: [event horizon, canyon rim, paper burn]

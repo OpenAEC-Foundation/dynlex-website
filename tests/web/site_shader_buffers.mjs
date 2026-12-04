@@ -9,12 +9,10 @@ const {output,requests,shaderCalls,uniformCalls}=await recordWebsiteProgram(proc
 assert.equal(output,'Shader scenes upload raw typed buffers and choose their own draw ranges.\n');
 assert.equal(requests.length,0);
 assert.deepEqual(queries,[
-  {operation:'records',surface:7,resource:41,pass:1,slot:0},
   {operation:'records',surface:7,resource:42,pass:0,slot:0},
   {operation:'indices',surface:7,resource:42,pass:0}
 ]);
 assert.deepEqual(shaderCalls,[
-  {operation:'draws',surface:7,resource:41,pass:1,data:[73,1,0,0,0,0,0]},
   {operation:'draws',surface:7,resource:42,pass:0,data:[90,1,0,0,0,1,0]}
 ]);
 assert.deepEqual(frames.map(frame=>[frame.surface,frame.resource,frame.width,frame.height,new DataView(Uint8Array.from(frame.inputs.find(input=>input.binding===0).data).buffer).getFloat32(0,true)]),[

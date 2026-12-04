@@ -17,12 +17,6 @@ set driver's shader operations to the browser UI shader operations
 set view to a new UI view
 set view's driver to the address of driver
 set view's window to 7 as a pointer
-set cloud to a new website shader view
-set cloud's resource to 41 as a pointer
-set cloud's program to a buffer test program for nano choreography
-initialize loaded website shader data in (the address of cloud) using (the address of view)
-free cloud's program
-
 set terrain to a new website shader view
 set terrain's resource to 42 as a pointer
 set terrain's program to a buffer test program for canyon rim

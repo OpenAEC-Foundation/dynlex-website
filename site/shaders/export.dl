@@ -4,17 +4,11 @@ import program.dl
 to get the JSON description of {shader geometry:geometry}:
     if geometry's kind = 0:
         return a new JSON value of kind the JSON null kind
-    if geometry's kind = 3:
-        return a JSON object containing [
-            JSON text "kind" is "indexed-landscape",
-            JSON text "path" is (geometry's path),
-            JSON text "indices" is (geometry's indices),
-            JSON text "metadata" is (geometry's metadata)
-        ]
-    require condition (geometry's kind = 2) reporting "Unknown packaged shader geometry"
+    require condition (geometry's kind = 3) reporting "Unknown packaged shader geometry"
     return a JSON object containing [
-        JSON text "kind" is "points",
+        JSON text "kind" is "indexed-landscape",
         JSON text "path" is (geometry's path),
+        JSON text "indices" is (geometry's indices),
         JSON text "metadata" is (geometry's metadata)
     ]
 

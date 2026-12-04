@@ -2,10 +2,22 @@
 # Colors are linear. The render target applies sRGB encoding.
 import lib/shader_art.dl
 
+the hearth materials means: the shader image named "hearth_materials" at binding 4
+the hearth material filter means: the shader sampler named "hearth_material_filter" at binding 5
+the baked room color means: the shader image named "hearth_room" at binding 6
+the baked room depth means: the shader image named "hearth_room_depth" at binding 7
+
 the near edge of the paper means: -1.72
 the hearth arch half width means: 2.71
 the hearth arch spring height means: 1.50
 the hearth arch rise means: 1.59
+the hearth threshold means: 1.82
+the sill front means: 1.48
+the sill slope means: 1.15
+the sill crown means: 1.66
+the room reference x means: -0.49
+the room reference y means: 1.05
+the room reference z means: -3.49
 
 to get the paper grain seed from {a value:x} and {a value:y}:
     set u to the fractional part of (x * 0.1031)
@@ -35,10 +47,12 @@ to get the paper front at {a value:x} with travel {a value:travel}:
 
 to get the paper height at {a value:x} along {a value:z} from {a value:front}:
     set distance to front - z
-    set curl to the glow from 0.012 to 0.46 at distance
-    set crest to 0.235 + (the sine of (x * 5.2 + 0.7)) * 0.095 + (the sine of (x * 11.9 - 0.4)) * 0.028 + (the sine of (x * 27.1)) * 0.009
-    set slack to (the sine of (x * 4.1 + z * 2.7)) * 0.007
-    return 0.010 + slack + curl * crest
+    set curl to the glow from 0.011 to (0.25 + (the sine of (x * 3.2 + 0.65)) * 0.073) at distance
+    set crest to 0.155 + (the sine of (x * 5.2 + 0.7)) * 0.073 + (the sine of (x * 11.9 - 0.4)) * 0.029
+    set lip to (the glow from 0.009 to 0.052 at distance) * (0.025 + (the sine of (x * 32.7 + z * 9.0)) * 0.017)
+    set slack to (the sine of (x * 4.1 + z * 2.7)) * 0.009 + (the sine of (x * 9.5 - z * 6.7)) * 0.007
+    set fuel to the smooth transition from -1.72 to -1.22 at front
+    return 0.017 + slack + (curl * crest + lip) * (0.25 + fuel * 0.75)
 
 # Intersect the actual planes of the firebox and room. Only rays that clear
 # the fireplace opening can reach the medieval room and its furniture.
@@ -64,33 +78,29 @@ to get the paper arch radius at {a value:x} and {a value:y}:
     set rise to (the maximum of 0.0 and (y - (the hearth arch spring height))) / (the hearth arch rise)
     return the square root of (across * across + rise * rise)
 
-to get the paper door profile at {a value:x} and {a value:y}:
-    set across to (x + 3.13) / 0.79
-    set rise to (the maximum of 0.0 and (y - 1.98)) / 0.94
-    return 1.0 - (the square root of (across * across + rise * rise))
+# Projection calibrated to the low camera that baked the room's indirect light.
+# Each depth texel is a point in the room so a moving ray sees parallax.
+to get the room projection at {a value:x}, {a value:y} and {a value:z}:
+    set forward to z - (the room reference z)
+    set u to 0.480 + ((x - (the room reference x)) / forward) * 0.745
+    set v to 0.643 - ((y - (the room reference y)) / forward) * 1.1175
+    return [u, v] as an aggregate of 2 floating-point number values
 
-to get the paper alcove profile at {a value:z} and {a value:y}:
-    set across to (z - 6.61) / 0.96
-    set above to (the maximum of 0.0 and (y - 2.45)) / 0.61
-    set radius to the square root of (across * across + above * above)
-    return the minimum of (1.0 - radius) and (y - 0.46)
-
-to get the paper vessel hit from {a point:eye} along {a point:ray} centered at {a point:center} with radii {a point:radii}:
-    set x to (eye's x - center's x) / radii's x
-    set y to (eye's y - center's y) / radii's y
-    set z to (eye's z - center's z) / radii's z
-    set dx to ray's x / radii's x
-    set dy to ray's y / radii's y
-    set dz to ray's z / radii's z
-    set a to dx * dx + dy * dy + dz * dz
-    set b to x * dx + y * dy + z * dz
-    set c to (x * x + y * y + z * z) - 1.0
-    set discriminant to b * b - a * c
-    set depth to ((0.0 - b) - (the square root of (the maximum of 0.0 and discriminant))) / a
-    return depth if ((discriminant > 0.0) and (depth > 0.0)), else 90.0
+to get the room depth from {a point:eye} along {a point:ray}:
+    set distance to (10.0 - eye's z) / ray's z
+    loop 4 times:
+        set x to eye's x + ray's x * distance
+        set y to eye's y + ray's y * distance
+        set z to eye's z + ray's z * distance
+        set uv to the room projection at x, y and z
+        set encoded to the sample from (the baked room depth) using (the hearth material filter) at uv with level 0.0
+        set disparity to the element at 0 in encoded
+        set surface to (the room reference z) + (1.0 / (0.046 + disparity * 0.094))
+        set distance to (surface - eye's z) / ray's z
+    return distance
 
 to get the paper masonry hit from {a point:eye} along {a point:ray} using {a point:inverse}:
-    set mouth to (1.66 - eye's z) * inverse's z
+    set mouth to ((the hearth threshold) - eye's z) * inverse's z
     set across to eye's x + ray's x * mouth
     set rise to eye's y + ray's y * mouth
     set depth to mouth
@@ -110,119 +120,43 @@ to get the paper masonry hit from {a point:eye} along {a point:ray} using {a poi
         set depth to roof
         set kind to 9.0
 
-    if (kind = 2.0) and ((the paper arch radius at across and rise) <= 1.0):
-        set depth to (10.7 - eye's z) * inverse's z
-        set kind to 4.0
-        set backx to eye's x + ray's x * depth
-        set backy to eye's y + ray's y * depth
-        if (the paper door profile at backx and backy) > 0.0:
-            set depth to (11.01 - eye's z) * inverse's z
-            set kind to 10.0
-        if (the paper window profile at (backx + 1.53) and backy) > 0.0:
-            set depth to (11.11 - eye's z) * inverse's z
-            set kind to 11.0
-        set endwall to 4.22 if (ray's x >= 0.0), else -4.22
-        set side to (endwall - eye's x) * inverse's x
-        if (side > mouth) and (side < depth):
-            set depth to side
-            set kind to 5.0
-            set sideZ to eye's z + ray's z * side
-            set sideY to eye's y + ray's y * side
-            if (endwall > 0.0) and ((the paper alcove profile at sideZ and sideY) > 0.0):
-                set depth to (4.72 - eye's x) * inverse's x
-                set kind to 14.0
-        set roof to (4.38 - eye's y) * inverse's y
-        if (roof > mouth) and (roof < depth):
-            set depth to roof
-            set kind to 6.0
-        set floor to (-0.22 - eye's y) * inverse's y
-        if (floor > mouth) and (floor < depth):
-            set depth to floor
-            set kind to 7.0
-
-        # The pilasters sit in front of the rear masonry and break up the long walls.
-        set column to the paper box distance from eye using inverse between (a point with x 3.72, y -0.22 and z 8.13) and (a point with x 4.22, y 4.38 and z 8.53)
-        set pedestal to the paper box distance from eye using inverse between (a point with x 3.62, y -0.22 and z 8.00) and (a point with x 4.22, y 0.32 and z 8.66)
-        set column to the minimum of column and pedestal
-        set capital to the paper box distance from eye using inverse between (a point with x 3.64, y 3.34 and z 8.01) and (a point with x 4.22, y 3.63 and z 8.65)
-        set column to the minimum of column and capital
-        set left to the paper box distance from eye using inverse between (a point with x -4.22, y -0.22 and z 8.13) and (a point with x -3.72, y 4.38 and z 8.53)
-        set column to the minimum of column and left
-        if column < depth:
-            set depth to column
-            set kind to 12.0
-
-        # A trestle table and bench, plus two transverse ceiling beams.
-        set furniture to the paper box distance from eye using inverse between (a point with x 0.43, y 0.96 and z 6.10) and (a point with x 3.18, y 1.13 and z 7.44)
-        set leg to the paper box distance from eye using inverse between (a point with x 0.78, y -0.22 and z 6.36) and (a point with x 1.01, y 0.97 and z 7.18)
-        set furniture to the minimum of furniture and leg
-        set leg to the paper box distance from eye using inverse between (a point with x 2.64, y -0.22 and z 6.36) and (a point with x 2.88, y 0.97 and z 7.18)
-        set furniture to the minimum of furniture and leg
-        set stretcher to the paper box distance from eye using inverse between (a point with x 0.76, y 0.22 and z 6.66) and (a point with x 2.90, y 0.38 and z 6.94)
-        set furniture to the minimum of furniture and stretcher
-        set seat to the paper box distance from eye using inverse between (a point with x -2.35, y 0.33 and z 7.17) and (a point with x -0.79, y 0.49 and z 7.65)
-        set furniture to the minimum of furniture and seat
-        set leg to the paper box distance from eye using inverse between (a point with x -2.24, y -0.22 and z 7.24) and (a point with x -2.05, y 0.34 and z 7.55)
-        set furniture to the minimum of furniture and leg
-        set leg to the paper box distance from eye using inverse between (a point with x -1.24, y -0.22 and z 7.24) and (a point with x -1.05, y 0.34 and z 7.55)
-        set furniture to the minimum of furniture and leg
-        set backrest to the paper box distance from eye using inverse between (a point with x -2.35, y 0.65 and z 7.55) and (a point with x -0.79, y 0.88 and z 7.66)
-        set furniture to the minimum of furniture and backrest
-        set beam to the paper box distance from eye using inverse between (a point with x -4.22, y 3.75 and z 5.22) and (a point with x 4.22, y 4.39 and z 5.51)
-        set furniture to the minimum of furniture and beam
-        set beam to the paper box distance from eye using inverse between (a point with x -4.22, y 3.85 and z 8.44) and (a point with x 4.22, y 4.39 and z 8.72)
-        set furniture to the minimum of furniture and beam
-        set shelf to the paper box distance from eye using inverse between (a point with x 4.12, y 1.14 and z 5.68) and (a point with x 4.72, y 1.24 and z 7.54)
-        set furniture to the minimum of furniture and shelf
-        set shelf to the paper box distance from eye using inverse between (a point with x 4.12, y 1.85 and z 5.68) and (a point with x 4.72, y 1.95 and z 7.54)
-        set furniture to the minimum of furniture and shelf
-        if (furniture > mouth) and (furniture < depth):
-            set depth to furniture
-            set kind to 8.0
-
-        # The pitcher, its collar, and a shallow earthenware bowl share the table.
-        set pottery to the paper vessel hit from eye along ray centered at (a point with x 1.92, y 1.34 and z 6.77) with radii (a point with x 0.265, y 0.236 and z 0.22)
-        set collar to the paper vessel hit from eye along ray centered at (a point with x 1.92, y 1.57 and z 6.77) with radii (a point with x 0.125, y 0.14 and z 0.12)
-        set pottery to the minimum of pottery and collar
-        set lip to the paper vessel hit from eye along ray centered at (a point with x 1.92, y 1.666 and z 6.77) with radii (a point with x 0.153, y 0.034 and z 0.143)
-        set pottery to the minimum of pottery and lip
-        set bowl to the paper vessel hit from eye along ray centered at (a point with x 0.91, y 1.165 and z 6.46) with radii (a point with x 0.24, y 0.075 and z 0.19)
-        set pottery to the minimum of pottery and bowl
-        set jar to the paper vessel hit from eye along ray centered at (a point with x 4.41, y 1.44 and z 6.38) with radii (a point with x 0.18, y 0.205 and z 0.17)
-        set pottery to the minimum of pottery and jar
-        set jar to the paper vessel hit from eye along ray centered at (a point with x 4.43, y 2.10 and z 6.92) with radii (a point with x 0.16, y 0.156 and z 0.146)
-        set pottery to the minimum of pottery and jar
-        if (pottery > mouth) and (pottery < depth):
-            set depth to pottery
-            set kind to 13.0
-
+    if kind = 2.0:
+        set radius to the paper arch radius at across and rise
+        set chips to (the paper noise at (across * 11.0) and (rise * 12.0)) - 0.5
+        if radius < (1.0 + chips * 0.016):
+            set depth to the room depth from eye along ray
+            set kind to 4.0
+    # Individual worn blocks rise through a chamfer to the sill's flat crown.
+    set sillx to eye's x + ray's x * (((the sill front) - eye's z) * inverse's z)
+    if (the absolute value of sillx) < 2.77:
+        set chip to the paper noise at (sillx * 6.7) and 14.7
+        set joint to the fractional part of ((sillx + 2.74) * 0.84)
+        set mortar to the glow from 0.012 to 0.036 at (the minimum of joint and (1.0 - joint))
+        set lip to (0.011 + chip * 0.030) - mortar * 0.042
+        set ramp to (the sill slope) * (eye's z - (the sill front))
+        set climb to the paper reciprocal of (ray's y - (the sill slope) * ray's z)
+        set bevel to ((lip + ramp) - eye's y) * climb
+        set hitZ to eye's z + ray's z * bevel
+        if (bevel > 0.0) and (bevel < depth) and (hitZ >= (the sill front)) and (hitZ <= (the sill crown)):
+            set depth to bevel
+            set kind to 16.0
+        set crownY to lip + (the sill slope) * ((the sill crown) - (the sill front))
+        set crown to (crownY - eye's y) * inverse's y
+        set hitZ to eye's z + ray's z * crown
+        if (crown > 0.0) and (crown < depth) and (hitZ > (the sill crown)) and (hitZ < 2.19):
+            set depth to crown
+            set kind to 17.0
     return [depth, kind] as an aggregate of 2 floating-point number values
 
-# Cell edges vary in width, position and height. Roughness is in world space.
-to get the paper stone at {a value:x} and {a value:y} at scale {a value:pixel}:
-    set warp to the paper noise at (x * 4.2 + 1.8) and (y * 4.7 - 3.1)
-    set height to y + (warp - 0.5) * 0.027
-    set course to the floor of height
-    set offset to the paper grain seed from course and 19.0
-    set span to x + course * 0.39 + offset * 0.44 + (warp - 0.5) * 0.052
-    set block to the floor of span
-    set horizontal to span - block
-    set vertical to height - course
-    set across to the minimum of horizontal and (1.0 - horizontal)
-    set rise to the minimum of vertical and (1.0 - vertical)
-    set boundary to the minimum of across and rise
-    set worn to (the paper noise at (x * 13.0) and (y * 12.0)) - 0.5
-    set joint to 0.013 + worn * 0.010
-    set solid to the smooth transition from joint to (joint + 0.016 + pixel) at boundary
-    set bevel to solid * (the glow from 0.019 to 0.091 at boundary)
-    set individual to the paper grain seed from block and course
-    set pores to the paper noise at (x * 61.0 + y * 1.75) and (y * 53.0)
-    set pits to (the smooth transition from 0.54 to 0.94 at pores) * 0.19
-    set detail to the glow from 0.017 to 0.080 at pixel
-    set face to (0.55 + individual * 0.23 + warp * 0.16 + worn * 0.19) - pits * detail
-    set dust to 0.43 + warp * 0.11 + worn * 0.10
-    set value to dust * (1.0 - solid) + face * solid + bevel * (vertical - 0.52) * 0.27
-    return [value, individual] as an aggregate of 2 floating-point number values
+
+# Surface photographs are projected onto world-space geometry. Mirroring the
+# individual tiles keeps seams out of the color and mipmapped relief samples.
+to get the hearth atlas at {a value:u} and {a value:v} from {a value:column} and {a value:row} at scale {a value:pixel}:
+    set across to 1.0 - (the absolute value of ((the fractional part of (u * 0.5)) * 2.0 - 1.0))
+    set down to 1.0 - (the absolute value of ((the fractional part of (v * 0.5)) * 2.0 - 1.0))
+    set uv to [(0.007 + across * 0.486 + column * 0.5), (0.007 + down * 0.486 + row * 0.5)] as an aggregate of 2 floating-point number values
+    set level to the minimum of 4.0 and (@intrinsic("log", (the maximum of 1.0 and (pixel * 310.0))) * 1.442695)
+    return the sample from (the hearth materials) using (the hearth material filter) at uv with level level
 
 # The half-arch uses angular joints, perpendicular to the curved opening.
 to get the paper arch bearing at {a value:x} and {a value:y}:
@@ -236,234 +170,133 @@ to get the paper arch bearing at {a value:x} and {a value:y}:
         set angle to 3.1415927 - angle
     return angle
 
-to get the paper window profile at {a value:x} and {a value:y}:
-    set top to ((y - 2.83) / 1.03) saturated
-    set curve to 1.0 - top * top
-    set width to 0.53 * curve
-    return the minimum of (width - (the absolute value of x)) and (the minimum of (y - 1.08) and (3.86 - y))
-
 to get the paper fireplace color at {a point:place} for {a value:kind} beside {a value:front} during {a value:clock} at scale {a value:pixel}:
     set x to place's x
     set y to place's y
     set z to place's z
-    set u to x * 1.58
-    set v to y * 2.72
-    set red to 0.43
-    set green to 0.37
-    set blue to 0.30
-    set facing to 0.77
-    set soot to 0.0
-    if (kind = 1.0) or (kind = 7.0):
-        set u to x * 1.16
-        set v to z * 1.63
-        set red to 0.35
-        set green to 0.31
-        set blue to 0.28
-        set facing to 0.81
-    if (kind = 3.0) or (kind = 5.0) or (kind = 14.0):
-        set u to z * 2.12
-        set facing to 0.52
-    if kind = 14.0:
-        set recess to the smooth transition from -0.07 to 0.34 at (the paper alcove profile at z and y)
-        set facing to 0.34
-        set soot to 0.70 - recess * 0.45
-    if kind = 12.0:
-        set u to (x + z * 0.61) * 2.4
-        set red to 0.49
-        set green to 0.40
-        set blue to 0.31
-    if (kind = 6.0) or (kind = 9.0):
-        set u to x * 1.57
-        set v to z * 1.91
-        set facing to 0.41
-    if kind = 2.0:
-        set radius to the paper arch radius at x and y
-        if (radius < 1.27) and (y > (the hearth arch spring height)):
-            set arc to the paper arch bearing at (x / (the hearth arch half width)) and ((y - (the hearth arch spring height)) / (the hearth arch rise))
-            set u to arc * 5.72
-            set v to radius * 2.7 + 0.41
-        set red to 0.49
-        set green to 0.37
-        set blue to 0.28
-        set facing to 0.63
-        set soot to (the glow from 1.0 to 1.38 at radius) * (the smooth transition from 0.73 to 2.5 at y) * 0.66
-    if (kind = 3.0) or (kind = 9.0):
-        set soot to 0.29 + (the smooth transition from 0.52 to 2.98 at y) * 0.47
-        set red to 0.53
-        set green to 0.34
-        set blue to 0.25
-
-    set wallGrain to the paper stone at u and v at scale pixel
-    set texture to the element at 0 in wallGrain
-    set mottle to (the paper noise at (u * 0.61 + v * 0.14) and (v * 0.49)) - 0.5
-    set mineral to ((the element at 1 in wallGrain) - 0.5) * 0.62 + mottle
-    set surfaceRed to (red + mineral * 0.09) * texture
-    set surfaceGreen to (green + mineral * 0.05) * texture
-    set surfaceBlue to blue * texture
-    if kind = 8.0:
-        set grain to the paper noise at (x * 1.9 + z * 1.84) and (y * 29.0 + z * 7.4)
-        set ridges to the paper noise at (x * 2.8 + z * 8.4) and (y * 45.0 + z * 9.91)
-        set timber to 0.52 + grain * 0.36 + ridges * 0.14
-        set surfaceRed to 0.33 * timber
-        set surfaceGreen to 0.19 * timber
-        set surfaceBlue to 0.106 * timber
-        set facing to 0.64
-    if kind = 10.0:
-        set door to the paper door profile at x and y
-        set plank to the fractional part of ((x + 3.94) * 4.65)
-        set split to the smooth transition from 0.018 to 0.073 at (the minimum of plank and (1.0 - plank))
-        set grain to the paper noise at (x * 30.0) and (y * 3.6 + x * 1.12)
-        set bar to the glow from 0.033 to 0.056 at (the minimum of (the absolute value of (y - 0.53)) and (the absolute value of (y - 1.91)))
-        set stud to (the glow from 0.08 to 0.18 at (the absolute value of (plank - 0.5))) * bar
-        set handle to the glow from 0.009 to 0.027 at (the ring distance from (a point with x x and y y) around (a point with x -2.80 and y 1.18) with radius 0.082)
-        set iron to the maximum of bar and handle
-        set reveal to the smooth transition from -0.07 to 0.16 at door
-        set timber to (0.50 + grain * 0.49) * (0.30 + split * 0.70) * reveal
-        set surfaceRed to timber * 0.31 * (1.0 - iron * 0.88) + stud * 0.21 + handle * 0.12
-        set surfaceGreen to timber * 0.17 * (1.0 - iron * 0.76) + stud * 0.15 + handle * 0.10
-        set surfaceBlue to timber * 0.090 * (1.0 - iron * 0.50) + stud * 0.11 + handle * 0.09
-    if kind = 13.0:
-        set slip to the paper noise at (x * 19.0) and (y * 26.0 + z * 4.7)
-        set turning to 0.87 + (the sine of (y * 209.0)) * 0.055 + slip * 0.14
-        set stripe to the glow from 0.017 to 0.032 at (the absolute value of (y - 1.46))
-        set glint to (the glow from 0.0 to 0.12 at (the absolute value of (x - 1.81))) * (the glow from 0.04 to 0.145 at (the absolute value of (y - 1.49)))
-        set surfaceRed to (0.55 + stripe * 0.17 + glint * 0.30) * turning
-        set surfaceGreen to (0.25 + stripe * 0.25 + glint * 0.37) * turning
-        set surfaceBlue to (0.105 + stripe * 0.17 + glint * 0.41) * turning
-        set facing to 0.96
-
-    # The paper lights the stone by reflection. Its already-burned footprint is ash.
-    set reach to the maximum of 0.0 and ((the absolute value of x) - 0.69)
+    set flicker to the paper noise at (clock * 8.6 + x * 0.54 + z * 0.10) and 1.8
+    set fuel to the smooth transition from -1.68 to -0.92 at front
+    set reach to the maximum of 0.0 and ((the absolute value of x) - 0.65)
     set along to z - front
-    set above to y - 0.32
+    set above to y - 0.36
     set radius to reach * reach + along * along + above * above
-    set flicker to the paper noise at (clock * 8.6 + x * 0.62) and 1.8
-    set fuel to the smooth transition from (the near edge of the paper) to -1.42 at front
-    set firelight to (fuel * (0.53 + flicker * 0.36) * facing) / (1.0 + radius * 0.42)
-    set windowDistance to ((x + 1.53) * (x + 1.53)) + ((z - 10.36) * (z - 10.36))
-    set windowLight to 0.21 / (1.0 + windowDistance * 0.097)
-    set roomLight to 0.061 + windowLight
-    if (kind = 1.0) or (kind = 3.0) or (kind = 9.0):
-        set roomLight to 0.018 + windowLight * 0.26
-    if kind = 7.0:
-        set contact to (the glow from 0.05 to 0.91 at (the absolute value of (x - 1.72))) * (the glow from 0.27 to 0.87 at (the absolute value of (z - 6.76)))
-        set roomLight to roomLight * (1.0 - contact * 0.48)
-        set rugX to the absolute value of (x - 1.18)
-        set rugZ to the absolute value of (z - 6.93)
-        set border to the minimum of (1.75 - rugX) and (2.03 - rugZ)
-        set rug to the smooth transition from 0.003 to 0.026 at border
-        set seam to the glow from 0.02 to 0.041 at (the absolute value of (border - 0.17))
-        set weave to the paper noise at (x * 41.0) and (z * 35.0)
-        set diamond to (the absolute value of ((the fractional part of (x * 1.40 + 0.12)) - 0.5)) + (the absolute value of ((the fractional part of (z * 1.04)) - 0.5))
-        set motif to (the glow from 0.022 to 0.069 at (the absolute value of (diamond - 0.28))) * (the smooth transition from 0.12 to 0.22 at border)
-        set trim to the maximum of seam and (motif * 0.83)
-        set wool to (0.75 + weave * 0.36) * rug
-        set surfaceRed to surfaceRed * (1.0 - rug) + wool * (0.32 + trim * 0.32)
-        set surfaceGreen to surfaceGreen * (1.0 - rug) + wool * (0.116 + trim * 0.31)
-        set surfaceBlue to surfaceBlue * (1.0 - rug) + wool * (0.074 + trim * 0.20)
-        set paneZ to (10.7 - z) * 0.56
-        set paneX to x + 1.53 + (10.7 - z) * 0.16
-        set spot to the smooth transition from -0.14 to 0.10 at (the paper window profile at paneX and paneZ)
-        set lead to (the smooth transition from 0.023 to 0.075 at (the absolute value of paneX)) * (the smooth transition from 0.022 to 0.061 at (the absolute value of (paneZ - 2.24)))
-        set roomLight to roomLight + spot * (0.12 + lead * 0.20)
-    set shade to 1.0 - soot * 0.81
-    set outRed to surfaceRed * (roomLight * 0.74 + firelight * 0.68) * shade
-    set outGreen to surfaceGreen * (roomLight * 0.90 + firelight * 0.36) * shade
-    set outBlue to surfaceBlue * (roomLight * 1.19 + firelight * 0.155) * shade
-
-    if kind = 1.0:
-        set edge to the paper front at x with travel front
-        set origin to the paper front at x with travel 1.14
-        set shadow to (the glow from 1.14 to 1.25 at (the absolute value of x)) * (the glow from -0.02 to 0.20 at (z - edge))
-        set shadow to shadow * (the smooth transition from -1.83 to -1.68 at z) * (the smooth transition from (the near edge of the paper) to -1.56 at edge)
-        set footprint to (the glow from 1.02 to 1.17 at (the absolute value of x)) * (the smooth transition from -0.045 to 0.07 at (z - edge))
-        set footprint to footprint * (the glow from -0.030 to 0.045 at (z - origin))
-        set grit to the paper noise at (x * 87.0) and (z * 94.0)
-        set powder to footprint * (0.34 + grit * 0.47)
-        set pale to powder * (0.022 + grit * 0.038)
-        set attenuation to (1.0 - powder * 0.57) * (1.0 - shadow * 0.63)
-        set outRed to outRed * attenuation + pale * (roomLight + firelight * 0.91)
-        set outGreen to outGreen * attenuation + pale * (roomLight + firelight * 0.42)
-        set outBlue to outBlue * attenuation + pale * (roomLight + firelight * 0.22)
-
-    if (kind = 5.0) and (x > 0.0):
-        set niche to the paper alcove profile at z and y
-        set dressing to the smooth transition from -0.19 to -0.14 at niche
-        set reveal to the smooth transition from -0.087 to -0.018 at niche
-        set masonry to (1.0 + dressing * 0.29) - reveal * 0.58
-        set outRed to outRed * masonry
-        set outGreen to outGreen * masonry
-        set outBlue to outBlue * masonry
-
+    set firelight to (fuel * (0.40 + flicker * 0.65)) / (0.84 + radius * 0.67)
+    set outRed to 0.0
+    set outGreen to 0.0
+    set outBlue to 0.0
     if kind = 4.0:
-        set pane to x + 1.53
-        set pointed to the paper window profile at pane and y
-        set portal to the paper door profile at x and y
-        set rim to the maximum of pointed and (portal * 0.71)
-        set carved to the smooth transition from -0.209 to -0.158 at rim
-        set edge to (the smooth transition from -0.115 to -0.016 at rim) * 0.59
-        set outRed to outRed * ((1.0 + carved * 0.48) - edge)
-        set outGreen to outGreen * ((1.0 + carved * 0.70) - edge)
-        set outBlue to outBlue * ((1.0 + carved * 0.86) - edge)
-
-    if kind = 11.0:
-        set pane to x + 1.53
-        set pointed to the paper window profile at pane and y
-        set leading to the minimum of (the absolute value of pane) and (the absolute value of (y - 2.24))
-        set diagonalA to the absolute value of ((the fractional part of (pane * 3.2 + y * 2.46)) - 0.5)
-        set diagonalB to the absolute value of ((the fractional part of (pane * 3.2 - y * 2.46)) - 0.5)
-        set lead to (the smooth transition from 0.023 to 0.037 at leading) * (the smooth transition from 0.026 to 0.107 at (the minimum of diagonalA and diagonalB))
-        set glass to the smooth transition from 0.004 to 0.033 at pointed
-        set cloud to the paper noise at (pane * 2.9) and (y * 2.3)
-        set tint to the paper grain seed from (the floor of (pane * 3.2 + y * 2.46)) and (the floor of (pane * 3.2 - y * 2.46))
-        set glaze to (0.19 + cloud * 0.14 + tint * 0.065) * (0.34 + lead * 0.66)
-        set outRed to outRed * (1.0 - glass) * 0.54 + glass * glaze * 0.47
-        set outGreen to outGreen * (1.0 - glass) * 0.62 + glass * glaze * 0.71
-        set outBlue to outBlue * (1.0 - glass) * 0.73 + glass * glaze * 0.95
-
-    # Embroidery and folds interrupt the regular outlines of the rear wall.
-    if kind = 4.0:
-        set across to (x - 1.69) + (the sine of (y * 5.2)) * 0.027
-        set drape to the absolute value of across
-        set top to 3.65 - (the sine of (across * 5.2)) * 0.022
-        set margin to the minimum of (0.86 - drape) and (the minimum of ((y - 1.35) - drape * 0.28) and (top - y))
-        set cloth to the smooth transition from -0.012 to 0.018 at margin
-        set thread to the paper noise at (x * 30.1) and (y * 40.2)
-        set fold to 0.70 + (the sine of (across * 14.8 + y * 0.18)) * 0.16 + thread * 0.23
-        set trim to the glow from 0.014 to 0.043 at (the absolute value of (margin - 0.085))
-        set braid to (the glow from 0.015 to 0.056 at (the absolute value of (margin - 0.165))) * (the smooth transition from 0.35 to 0.64 at (the fractional part of ((x + y) * 8.0)))
-        set rise to y - 2.49
-        set circle to the square root of (across * across + rise * rise)
-        set medallion to the glow from 0.019 to 0.046 at (the absolute value of (circle - 0.47))
-        set petals to (the glow from 0.05 to 0.21 at (the minimum of drape and (the absolute value of rise))) * (the glow from 0.29 to 0.37 at circle)
-        set gold to trim + braid * 0.48 + medallion * 0.82 + petals * 0.65
-        set shadow to 1.0 - (the smooth transition from -0.16 to -0.016 at margin) * 0.37
-        set outRed to outRed * (1.0 - cloth) * shadow + cloth * (0.054 + gold * 0.115) * fold
-        set outGreen to outGreen * (1.0 - cloth) * shadow + cloth * (0.020 + gold * 0.076) * fold
-        set outBlue to outBlue * (1.0 - cloth) * shadow + cloth * (0.027 + gold * 0.023) * fold
+        set uv to the room projection at x, y and z
+        set room to the sample from (the baked room color) using (the hearth material filter) at uv with level 0.0
+        # The bake stores daylight. Add the paper's visibly warmer bounce
+        # according to actual distance and height within the reconstructed room.
+        set bounce to (firelight * 2.45) * (the glow from -0.15 to 1.95 at y)
+        set sillShadow to (the glow from 2.4 to 7.5 at z) * (the glow from -0.68 to 0.22 at y)
+        set doorway to 1.0 - sillShadow * 0.37
+        set outRed to (the element at 0 in room) * (0.77 + bounce * 1.68) * doorway
+        set outGreen to (the element at 1 in room) * (0.80 + bounce * 0.84) * doorway
+        set outBlue to (the element at 2 in room) * (0.83 + bounce * 0.23) * doorway
+    else:
+        set u to (x + 0.73) * 0.265
+        set v to 0.83 - y * 0.284
+        set column to 0.0
+        set stoneShade to 1.0
+        set soot to 0.46
+        if kind = 1.0:
+            set u to (x + 0.82) * 0.248
+            set v to (z + 0.18) * 0.259
+            set column to 1.0
+            set soot to 0.16 + (the glow from 0.65 to 1.45 at (the absolute value of x)) * 0.46
+        if kind = 3.0:
+            set u to (z + 0.17) * 0.280
+            set soot to 0.48 + (the smooth transition from 0.47 to 2.9 at y) * 0.51
+            set stoneShade to 0.77
+        if kind = 9.0:
+            set v to z * 0.295
+            set soot to 0.93
+            set stoneShade to 0.75
+        if kind = 2.0:
+            set archRadius to the paper arch radius at x and y
+            set rise to y - (the hearth arch spring height)
+            if (archRadius < 1.33) and (rise > 0.0):
+                set arc to the paper arch bearing at (x / (the hearth arch half width)) and (rise / (the hearth arch rise))
+                set sector to arc * 5.42
+                set cut to (the paper grain seed from (the floor of sector) and 4.0) - 0.5
+                set joint to the absolute value of ((the fractional part of sector) - 0.5)
+                set mortar to the smooth transition from 0.43 to 0.496 at joint
+                set u to arc * 0.83 + cut * 0.19
+                set v to (archRadius - 0.83) * 1.68
+                set bevel to the smooth transition from 0.993 to 1.050 at archRadius
+                set stoneShade to (0.65 + bevel * 0.45) * (1.0 + cut * 0.28) * (1.0 - mortar * 0.44)
+            set soot to (the glow from 1.0 to 1.42 at archRadius) * (the smooth transition from 0.5 to 2.7 at y) * 0.82
+        if (kind = 16.0) or (kind = 17.0):
+            set u to (x + 0.54) * 0.32
+            set v to 0.174 + (z - (the sill front)) * 0.32
+            set column to 1.0
+            set joint to the fractional part of ((x + 2.74) * 0.84)
+            set mortar to the glow from 0.009 to 0.036 at (the minimum of joint and (1.0 - joint))
+            set wear to the paper noise at (x * 15.8) and (z * 61.0)
+            set contact to the smooth transition from -0.010 to 0.084 at y
+            set sky to 0.46 + (the smooth transition from 1.62 to 2.18 at z) * 0.81
+            set stoneShade to (0.61 + contact * sky) * (1.0 - mortar * 0.55) * (0.82 + wear * 0.24)
+            set soot to 0.26
+        set material to the hearth atlas at u and v from column and 0.0 at scale pixel
+        set carbon to the hearth atlas at (u * 1.77 + 0.24) and (v * 1.53) from 1.0 and 1.0 at scale pixel
+        set deposit to soot * (0.29 + 0.68 * (1.0 - (the element at 0 in carbon)))
+        set falloff to (the smooth transition from -3.5 to 1.80 at z) * 0.12 + 0.032
+        set warm to firelight * stoneShade
+        set cool to falloff * stoneShade
+        set outRed to (the element at 0 in material) * (1.0 - deposit * 0.69) * (cool * 0.89 + warm * 1.02)
+        set outGreen to (the element at 1 in material) * (1.0 - deposit * 0.75) * (cool * 0.98 + warm * 0.49)
+        set outBlue to (the element at 2 in material) * (1.0 - deposit * 0.77) * (cool * 1.16 + warm * 0.20)
+        if kind = 1.0:
+            set edge to the paper front at x with travel front
+            set origin to the paper front at x with travel 1.14
+            set cover to (the glow from 1.13 to 1.24 at (the absolute value of x)) * (the glow from -0.01 to 0.115 at (z - edge))
+            set cover to cover * (the smooth transition from -1.80 to -1.66 at z) * (the smooth transition from -1.72 to -1.56 at edge)
+            set footprint to (the glow from 0.88 to 1.19 at (the absolute value of x)) * (the smooth transition from -0.055 to 0.085 at (z - edge))
+            set footprint to footprint * (the glow from -0.035 to 0.074 at (z - origin))
+            set drifts to the smooth transition from 0.41 to 0.69 at (the paper noise at (x * 10.1 + z * 4.4) and (z * 14.8))
+            set grit to the paper noise at (x * 87.0) and (z * 94.0)
+            set powder to footprint * (0.05 + grit * 0.15 + drifts * 0.55)
+            set pale to powder * (0.023 + grit * 0.045)
+            set attenuation to (1.0 - powder * 0.76) * (1.0 - cover * 0.62)
+            set outRed to outRed * attenuation + pale * (cool + warm * 0.92)
+            set outGreen to outGreen * attenuation + pale * (cool + warm * 0.52)
+            set outBlue to outBlue * attenuation + pale * (cool + warm * 0.29)
     return [outRed, outGreen, outBlue] as an aggregate of 3 floating-point number values
 
 to get the paper surface at {a value:x} and {a value:z} beside {a value:front} during {a value:clock} at scale {a value:pixel}:
     set intact to front - z
-    set curly to the glow from 0.04 to 0.49 at intact
-    set fibers to (the paper noise at (x * 54.0 + z * 17.0) and (z * 305.0)) - 0.5
-    set pulp to (the paper noise at (x * 86.0) and (z * 79.0)) - 0.5
-    set mottles to the paper noise at (x * 4.1) and (z * 5.3)
-    set detail to the glow from 0.002 to 0.016 at pixel
-    set crease to the glow from 0.0 to 0.048 at (the absolute value of ((x - 0.22) + z * 0.038))
-    set crack to the paper noise at (x * 155.0) and (z * 192.0)
-    set charLine to intact + (mottles - 0.5) * 0.042 + (crack - 0.5) * 0.014
-    set scorch to the glow from 0.067 to (0.17 + mottles * 0.15) at charLine
-    set carbon to the glow from 0.043 to (0.099 + mottles * 0.060) at charLine
-    set core to the glow from 0.001 to 0.016 at intact
-    set ember to core * (0.17 + crack * 0.94) * (0.78 + (the sine of (x * 66.0 + clock * 7.2)) * 0.22)
-    set lighting to (0.61 + curly * 0.37 + mottles * 0.14) - crease * 0.14
-    set base to (0.31 + detail * (fibers * 0.037 + pulp * 0.042)) * lighting
-    set ash to carbon * (0.005 + crack * 0.023 + mottles * 0.009)
-    set remaining to (1.0 - carbon) * base
-    set red to remaining * (1.06 - scorch * 0.37) + ash * 1.12 + ember * 1.62
-    set green to remaining * (0.96 - scorch * 0.68) + ash * 0.85 + ember * 0.29
-    set blue to remaining * (0.79 - scorch * 0.73) + ash * 0.55 + ember * 0.020
+    set grain to the paper noise at (x * 5.9 + z * 1.26) and (z * 9.4)
+    set fibers to (the paper noise at (x * 111.0 + z * 38.0) and (z * 219.0)) - 0.5
+    set pulp to (the paper noise at (x * 78.0) and (z * 68.0)) - 0.5
+    set detail to the glow from 0.002 to 0.023 at pixel
+    set crease to the glow from 0.0 to 0.038 at (the absolute value of ((x - 0.19) + z * 0.048))
+    set ridge to the glow from 0.0 to 0.052 at (the absolute value of ((z + 0.83) - x * 0.021))
+    set stain to the smooth transition from 0.35 to 0.82 at (the paper noise at (x * 3.1) and (z * 3.4))
+    set cell to the paper noise at (x * 73.0 + z * 25.0) and (z * 94.0)
+    set ashGrain to the paper noise at (x * 147.0) and (z * 162.0)
+    set charLine to intact + (grain - 0.52) * 0.085 + (cell - 0.5) * 0.029
+    set scorch to the glow from 0.073 to (0.22 + grain * 0.20) at charLine
+    set carbon to the glow from (0.044 + grain * 0.024) to (0.091 + cell * 0.067) at charLine
+    set emberEdge to the maximum of intact and (charLine * 0.37)
+    set core to the glow from 0.000 to 0.024 at emberEdge
+    set ember to core * (0.11 + (the smooth transition from 0.30 to 0.78 at ashGrain) * 0.72)
+    set ember to ember * (0.72 + (the sine of (x * 70.0 + clock * 9.0)) * 0.28)
+    set curl to the paper height at x along z from front
+    set slope to (the paper height at x along (z + 0.013) from front) - curl
+    set folds to crease * 0.13 + ridge * 0.058
+    set shade to (0.55 + grain * 0.19 + ((slope * 42.0) saturated) * 0.23) - folds
+    set uvx to ((x + 1.16) / 2.32) saturated
+    set uvz to ((z + 1.72) / 3.23) saturated
+    set paperMaterial to the hearth atlas at uvx and uvz from 0.0 and 1.0 at scale (pixel * 0.65)
+    set substrate to ((0.42 - stain * 0.037) + detail * (fibers * 0.037 + pulp * 0.043)) * shade
+    set ashDensity to 0.026 + detail * (ashGrain * 0.07 + cell * 0.025)
+    set ash to carbon * ashDensity * (0.24 + grain * 0.48)
+    set remaining to (1.0 - carbon) * substrate
+    set red to remaining * (the element at 0 in paperMaterial) * (1.18 - scorch * 0.51) + ash * 1.17 + ember * 1.21
+    set green to remaining * (the element at 1 in paperMaterial) * (1.17 - scorch * 0.72) + ash * 0.94 + ember * 0.235
+    set blue to remaining * (the element at 2 in paperMaterial) * (1.19 - scorch * 0.76) + ash * 0.76 + ember * 0.013
     return [red, green, blue] as an aggregate of 3 floating-point number values
 
 # Solve the ray against the curled profile. Limit the bracket to the leading
@@ -486,29 +319,36 @@ to get the paper hit from {a point:eye} along {a point:ray} to edge {a value:edg
 
 # A narrow combustion layer, with several depth samples only inside the plume.
 # These return emitted density and smoke density in the same sample.
-to get the paper flame at {a value:x}, {a value:y} and {a value:z} with travel {a value:travel} during {a value:clock}:
-    set front to the paper front at x with travel travel
-    set span to the glow from 1.00 to 1.145 at (the absolute value of x)
-    set fuel to the smooth transition from (the near edge of the paper) to -1.60 at front
+to get the paper flame at {a value:x}, {a value:y} and {a value:z} beside {a value:front} during {a value:clock}:
     set foot to the paper height at x along front from front
     set rise to y - foot
-    set shear to x - rise * 0.23
-    set current to (the paper noise at (shear * 7.2 + z * 5.4) and (rise * 3.7 - clock * 4.1))
-    set folds to the paper noise at (shear * 16.0 - z * 8.8) and (rise * 7.3 - clock * 5.5)
-    set plume to the paper noise at (x * 3.4) and (clock * 1.3 - rise * 1.4)
-    set tongue to (current * 0.48 + folds * 0.24) + plume * 0.28
-    set curl to rise * ((current - 0.43) * 0.42 + 0.27)
-    set width to 0.107 + (1.08 - (rise saturated)) * 0.077
-    set ribbon to the glow from (width * 0.17) to width at (the absolute value of ((z - front) - curl))
-    set body to (the smooth transition from -0.075 to 0.055 at rise) * (the glow from (tongue * 0.48) to (tongue * 1.65 + 0.10) at rise)
-    set pockets to the smooth transition from (0.27 + rise * 0.21) to (0.72 + rise * 0.20) at tongue
-    set patches to the smooth transition from 0.25 to 0.64 at plume
-    set fire to ribbon * span * fuel * body * (0.14 + pockets * 0.86) * (0.38 + patches * 0.62)
-    set smokeRise to the smooth transition from 0.42 to 1.16 at rise
-    set smokeSpread to the glow from 0.11 to (0.41 + rise * 0.17) at (the absolute value of ((z - front) - rise * 0.29))
-    set smoke to smokeRise * smokeSpread * (the glow from 1.23 to 2.28 at rise) * span * fuel
-    set smoke to smoke * (the smooth transition from 0.34 to 0.78 at (current * 0.70 + folds * 0.30))
-    set hot to the glow from -0.18 to 0.87 at rise
+    set tail to the smooth transition from -1.69 to -0.89 at front
+    set bend to (the paper noise at (x * 3.6 + rise * 2.48) and (rise * 3.1 - clock * 1.71)) - 0.5
+    set drift to (rise * rise * 0.29) + bend * rise * 0.69
+    set wrinkled to x - drift
+    set width to the glow from (0.74 - bend * 0.16) to (1.147 + rise * 0.13) at (the absolute value of wrinkled)
+    set curl to rise * (0.15 + bend * 0.43)
+    set depth to (z - front) - curl
+    set eddy to (the paper noise at (wrinkled * 8.6 + depth * 14.7) and (rise * 6.8 - clock * 3.39)) - 0.5
+    set sheet to depth + eddy * (0.062 + rise * 0.095)
+    set shell to the glow from 0.020 to (0.15 - (rise saturated) * 0.085) at (the absolute value of sheet)
+    set plume to the paper noise at (wrinkled * 5.7 - depth * 3.0) and (rise * 2.25 - clock * 1.56)
+    set filaments to the paper noise at ((wrinkled + eddy * 0.066) * 20.3) and ((rise * 8.1 - clock * 6.3) + depth * 7.5)
+    set updraft to the smooth transition from 0.24 to 0.77 at plume
+    set pockets to the paper noise at (wrinkled * 5.1 + rise * 1.75) and (clock * 1.57 - rise * 1.31)
+    set fuel to tail * (0.15 + (the smooth transition from 0.21 to 0.74 at pockets) * 0.85)
+    set coreHeight to 0.060 + (0.14 + updraft * 0.60) * (the square root of fuel)
+    set height to the maximum of 0.054 and (coreHeight + eddy * 0.22 * tail)
+    set crown to the glow from (height * 0.65) to height at rise
+    set hole to the smooth transition from 0.24 to 0.62 at (filaments * 0.52 + plume * 0.48)
+    set curtain to the smooth transition from -0.035 to 0.075 at rise
+    set fire to shell * crown * curtain * width * fuel * (0.17 + hole * 0.83)
+    set smokeRise to the smooth transition from 0.13 to 0.57 at rise
+    set driftSmoke to depth - (rise * 0.18 + bend * 0.19)
+    set spread to the glow from 0.015 to (0.13 + rise * 0.17) at (the absolute value of driftSmoke)
+    set smoke to smokeRise * spread * (the glow from 0.84 to 1.97 at rise) * width * fuel
+    set smoke to smoke * (the smooth transition from 0.35 to 0.73 at (plume * 0.70 + filaments * 0.30))
+    set hot to (the glow from 0.032 to (height + 0.04) at rise) * (0.72 + shell * 0.28)
     return [fire, smoke, hot] as an aggregate of 3 floating-point number values
 
 set clock to (the fractional part of (the shader time / 16.0)) * 16.0
@@ -524,7 +364,7 @@ set narrow to the glow from 0.48 to 1.05 at aspect
 set lens to (the maximum of 1.0 and (1.08 / aspect)) - wide * 0.22
 set framing to -0.145 + wide * 0.030
 set aim to 0.107 + narrow * 0.17
-set eye to a point with x (-0.64 + progression * 0.26), y (1.09 - progression * 0.09) and z (-3.60 + progression * 0.15)
+set eye to a point with x (-0.76 + progression * 0.57), y (1.09 - progression * 0.13) and z (-3.65 + progression * 0.28)
 set ray to a point with x (u * lens * 0.63 + aim), y (v * lens * 0.64 + framing) and z (1.0 + v * lens * 0.095)
 set inverse to a point with x (the paper reciprocal of (ray's x)), y (the paper reciprocal of (ray's y)) and z (1.0 / ray's z)
 set architecture to the paper masonry hit from eye along ray using inverse
@@ -557,27 +397,32 @@ if paper:
     set blue to the element at 2 in surface
     set opaque to slab
 
-# Composite back to front. The sheet and masonry occlude samples behind them.
-set start to center + 1.15
+# March only the plume, with a tighter interval below the combustion tips.
+# World-space density and attenuation keep the silhouette stable as the camera moves.
 set screenx to eye's x + center * ray's x
 set screeny to eye's y + center * ray's y
-if ((the absolute value of screenx) < 1.94) and (screeny > 0.02) and (screeny < 3.0):
-    set distance to start
-    loop 10 times:
+if ((the absolute value of screenx) < 1.82) and (screeny > -0.07) and (screeny < 2.72):
+    set haze to the smooth transition from 0.80 to 1.63 at screeny
+    set step to (0.061 + haze * 0.047) / ray's z
+    set distance to edgeDepth + (0.56 + haze * 0.43) / ray's z
+    set rayDistance to step * (the square root of (ray's x * ray's x + ray's y * ray's y + ray's z * ray's z))
+    loop 13 times:
         if (distance > 0.1) and (distance < opaque):
             set px to eye's x + ray's x * distance
             set py to eye's y + ray's y * distance
             set pz to eye's z + ray's z * distance
-            set fire to the paper flame at px, py and pz with travel travel during clock
-            set smoke to (the element at 1 in fire) * 0.115
-            set hot to the element at 2 in fire
-            set opacity to (the element at 0 in fire) * 0.68
-            set light to opacity * (0.72 + hot * 0.96)
+            set localFront to front - (px - (eye's x + ray's x * edgeDepth)) * 0.24
+            set gas to the paper flame at px, py and pz beside localFront during clock
+            set smoke to (the element at 1 in gas) * rayDistance * 2.7
+            set hot to the element at 2 in gas
+            set density to (the element at 0 in gas) * rayDistance * 14.0
+            set opacity to density / (1.0 + density)
+            set light to opacity * (0.70 + hot * 1.60)
             set transmission to (1.0 - opacity) * (1.0 - smoke)
-            set red to red * transmission + light * 1.19 + smoke * 0.096
-            set green to green * transmission + light * (0.12 + hot * hot * 0.57) + smoke * 0.086
-            set blue to blue * transmission + light * (0.012 + hot * hot * hot * 0.26) + smoke * 0.073
-        set distance to distance - 0.18
+            set red to red * transmission + light * 1.24 + smoke * (0.079 + hot * 0.12)
+            set green to green * transmission + light * (0.064 + hot * hot * 0.64) + smoke * (0.073 + hot * 0.038)
+            set blue to blue * transmission + light * (0.004 + hot * hot * hot * 0.30) + smoke * 0.067
+        set distance to distance - step
 
 # A few short-lived flecks of hot paper lift out of the edge in world space.
 if ((the absolute value of screenx) < 1.65) and (screeny > 0.20) and (screeny < 1.95):

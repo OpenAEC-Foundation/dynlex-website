@@ -3,7 +3,7 @@
   "dependencies": {
     "dynlex-ui": {
       "archive": "dependencies/dynlex-ui.zip",
-      "contentHash": "503dc09a078a7e7a21773152a48bafc2b4bd318013809c56b32cdda1dd19420c"
+      "contentHash": "e4f0b71162de91be088617f0f3724caf85129e9d5e2b98ae99349ad63f5dd516"
     },
     "dynlex-web": {
       "archive": "dependencies/dynlex-web.zip",

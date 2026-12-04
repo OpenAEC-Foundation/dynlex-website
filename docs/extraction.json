@@ -54,8 +54,6 @@
     "site/assets/games/river/wolf-mouth-guide.svg",
     "site/assets/games/river/wolf-tongue.svg",
     "site/assets/games/river/wolf.webp",
-    "site/assets/shaders/geometry/vitruvian-points.f32",
-    "site/assets/shaders/geometry/vitruvian-points.json",
     "site/dependencies/dynlex-ui.zip",
     "site/documentation.dl",
     "site/downloads/controller.dl",
@@ -245,7 +243,6 @@
     "site/shaders/export.dl",
     "site/shaders/hero.dl",
     "site/shaders/link.dl",
-    "site/shaders/nano-choreography.dl",
     "site/shaders/program.dl",
     "site/shaders/rendering.dl",
     "site/shaders/types.dl",
@@ -348,7 +345,6 @@
     "tests/web/fixtures/ui-color-probe.js",
     "tests/web/fixtures/ui-text-probe.js",
     "tests/web/game_cloud_rules.mjs",
-    "tests/web/homepage_shader_point_cloud.mjs",
     "tests/web/models/farm_art_expected.json",
     "tests/web/models/farm_crops/carrots-0.bin.gz",
     "tests/web/models/farm_crops/carrots-1.bin.gz",
@@ -468,8 +464,7 @@
     "tests/web/site_worker_checks.mjs",
     "tests/web/source_package.py",
     "tests/web/source_search_checks.mjs",
-    "tools/homepage-shaders/README.md",
-    "tools/homepage-shaders/generate-point-cloud.py"
+    "tools/homepage-shaders/README.md"
   ],
   "relocated": {
     "lib/farm_challenge.dl": "site/language/farm_challenge.dl",

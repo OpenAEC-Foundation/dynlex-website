@@ -4,16 +4,6 @@ website page documentation attributions page at "/wiki/attributions.html" titled
     region "Documentation" using content appearance:
         paragraph "Asset Attributions" using title appearance
         paragraph "Creators and licenses for third-party material presented by DynLex." using body appearance
-        region "attributions block 1" using card appearance:
-            paragraph "The Vitruvian Man" using heading appearance
-            paragraph "Passage 2" using body appearance:
-                link "Fri" to "https://sketchfab.com/manhiac" using inline link appearance
-                words " created "
-                link "The Vitruvian Man" to "https://sketchfab.com/3d-models/the-vitruvian-man-6c0b99ce8463468fbd00f304dbe7e105" using inline link appearance
-                words ", licensed under "
-                link "CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/" using inline link appearance
-                words "."
-            paragraph "DynLex centers and uniformly scales the model, converts its surface and shallow interior into a deterministic density point cloud, spatially pairs neighboring regions with a procedural motorcycle point cloud, and expands the shared points into micro-triangles for live WebGPU rendering. The original model geometry is not included in the repository." using body appearance
         region "Canyon Rim attribution" using card appearance:
             paragraph "Canyon Rim" using heading appearance
             paragraph "Canyon Rim data sources" using body appearance:
