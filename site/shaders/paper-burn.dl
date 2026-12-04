@@ -196,6 +196,36 @@ to get the paper arch bearing at {a value:x} and {a value:y}:
         set angle to 3.1415927 - angle
     return angle
 
+# Thin char plates lie flat on the stone. Their shapes and the powder around
+# them are fixed in hearth coordinates while the burn front uncovers them.
+to get the paper ash at {a value:x} along {a value:z} at scale {a value:pixel}:
+    set banks to the paper noise at (x * 3.3 + z * 1.65) and (z * 4.7)
+    set streaks to the paper noise at (x * 9.2 - z * 3.8) and (z * 11.6)
+    set clusters to banks * 0.65 + streaks * 0.35
+    set grain to the paper noise at (x * 58.0 + z * 17.0) and (z * 74.0)
+    set powder to (the smooth transition from 0.40 to 0.78 at clusters) * (0.32 + grain * 0.53)
+
+    set u to x * 5.8 + z * 0.61
+    set v to z * 5.8
+    set cellX to the floor of u
+    set cellZ to the floor of v
+    set size to the paper grain seed from cellX and cellZ
+    set seed to the paper grain seed from (cellZ + 3.71) and (cellX - 6.4)
+    set nearX to (u - cellX) - (0.34 + seed * 0.32)
+    set nearZ to (v - cellZ) - (0.34 + size * 0.32)
+    set turn to seed * 6.2831853
+    set lengthwise to nearX * (the cosine of turn) + nearZ * (the sine of turn)
+    set across to nearZ * (the cosine of turn) - nearX * (the sine of turn)
+    set outline to (the absolute value of lengthwise) + (the absolute value of (across + lengthwise * 0.23)) * (1.3 + seed * 0.72)
+    set reach to 0.10 + size * 0.18
+    set filter to the minimum of 0.058 and (0.008 + pixel * 6.0)
+    set flake to the glow from (reach - filter) to (reach + filter) at outline
+    set scatter to the smooth transition from 0.42 to 0.63 at (clusters * 0.60 + size * 0.40)
+    set surfaceTone to the smooth transition from 0.24 to 0.82 at seed
+    set ridge to the smooth transition from -0.045 to 0.09 at across
+    set charShade to 0.025 + surfaceTone * (0.14 + ridge * 0.40) + grain * 0.09
+    return [powder, flake * scatter, charShade, grain] as an aggregate of 4 floating-point number values
+
 to get the paper fireplace color at {a point:place} for {a value:kind} beside {a value:front} during {a value:clock} at scale {a value:pixel}:
     set x to place's x
     set y to place's y
@@ -277,7 +307,7 @@ to get the paper fireplace color at {a point:place} for {a value:kind} beside {a
         set outRed to (the element at 0 in material) * (1.0 - deposit * 0.69) * (cool * 0.89 + warm * 1.02)
         set outGreen to (the element at 1 in material) * (1.0 - deposit * 0.75) * (cool * 0.98 + warm * 0.49)
         set outBlue to (the element at 2 in material) * (1.0 - deposit * 0.77) * (cool * 1.16 + warm * 0.20)
-        if kind = 1.0:
+        if (kind = 1.0) and ((the absolute value of x) < 1.30) and (z > -1.84) and (z < 1.62):
             set edge to the paper front at x with travel front
             set origin to the paper front at x with travel (the initial burn travel)
             set nearContact to the glow from 0.016 to 0.19 at (z - (the near edge of the paper))
@@ -285,16 +315,27 @@ to get the paper fireplace color at {a point:place} for {a value:kind} beside {a
             set footprintWidth to the glow from 1.13 to 1.20 at (the absolute value of x)
             set ends to (the smooth transition from -0.017 to 0.013 at (z - (the near edge of the paper))) * (the glow from -0.009 to 0.027 at (z - edge))
             set cover to footprintWidth * ends * (0.50 + (the maximum of nearContact and fallen) * 0.50)
-            set footprint to (the glow from 0.88 to 1.19 at (the absolute value of x)) * (the smooth transition from -0.055 to 0.085 at (z - edge))
-            set footprint to footprint * (the glow from -0.035 to 0.074 at (z - origin))
-            set drifts to the smooth transition from 0.41 to 0.69 at (the paper noise at (x * 10.1 + z * 4.4) and (z * 14.8))
-            set grit to the paper noise at (x * 87.0) and (z * 94.0)
-            set powder to footprint * (0.05 + grit * 0.15 + drifts * 0.55)
-            set pale to powder * (0.040 + grit * 0.096)
-            set attenuation to (1.0 - powder * 0.76) * (1.0 - cover * 0.62)
-            set outRed to outRed * attenuation + pale * (cool + warm * 0.92)
-            set outGreen to outGreen * attenuation + pale * (cool + warm * 0.52)
-            set outBlue to outBlue * attenuation + pale * (cool + warm * 0.29)
+            set scatter to (the paper noise at (x * 5.2) and (z * 6.8)) - 0.5
+            set margin to (the absolute value of x) + scatter * 0.23
+            set bound to (the glow from 0.86 to 1.18 at margin) * (the glow from -0.03 to 0.08 at (z - origin))
+            set nearLimit to (the smooth transition from -0.10 to 0.074 at (z - (the near edge of the paper)))
+            set burned to the smooth transition from 0.018 to 0.18 at (z - edge)
+            set ashCoverage to bound * nearLimit * burned * ignition
+            set outRed to outRed * (1.0 - cover * 0.62)
+            set outGreen to outGreen * (1.0 - cover * 0.62)
+            set outBlue to outBlue * (1.0 - cover * 0.62)
+            if ashCoverage > 0.0:
+                set ash to the paper ash at x along z at scale pixel
+                set powder to ashCoverage * (the element at 0 in ash)
+                set flake to ashCoverage * (the element at 1 in ash)
+                set charShade to the element at 2 in ash
+                set dustShade to 0.39 + (the element at 3 in ash) * 0.23
+                set stone to (1.0 - powder) * (1.0 - flake)
+                set residue to dustShade * powder * (1.0 - flake) + charShade * flake
+                set daylight to 0.071 + cool * 0.74
+                set outRed to outRed * stone + residue * (daylight * 0.96 + warm * 0.86)
+                set outGreen to outGreen * stone + residue * (daylight * 0.97 + warm * 0.50)
+                set outBlue to outBlue * stone + residue * (daylight + warm * 0.29)
     return [outRed, outGreen, outBlue] as an aggregate of 3 floating-point number values
 
 to get the paper surface at {a value:x} and {a value:z} beside {a value:front} with curl {a value:crest} during {a value:clock} at scale {a value:pixel}:
@@ -505,7 +546,7 @@ if ((the absolute value of screenx) < 1.65) and (screeny > 0.20) and (screeny < 
         set id to id + 1.0
 
 set vignette to 1.0 - (the smooth transition from 0.56 to 2.35 at (u * u * 0.52 + v * v * 0.46)) * 0.40
-set fade to (0.16 + (the smooth transition from 0.0 to 0.42 at clock) * 0.84) * (0.16 + (the glow from 15.30 to 15.99 at clock) * 0.84)
+set fade to (0.16 + (the smooth transition from 0.0 to 0.42 at clock) * 0.84) * (0.16 + (the glow from 15.64 to 15.99 at clock) * 0.84)
 set exposure to vignette * fade
 set red to (red * 1.23) / (1.0 + red * 0.45)
 set green to (green * 1.22) / (1.0 + green * 0.36)
