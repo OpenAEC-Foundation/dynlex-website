@@ -403,6 +403,9 @@ try {
     }
   ` });
   await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  if (['canyon', 'paper-burn'].includes(process.env.DYNLEX_SITE_SCENARIO)) {
+    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  }
   const inspection=process.env.DYNLEX_SITE_SCENARIO==='river-inspection';
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${inspection?'/river-character-sheet.html':process.env.DYNLEX_SITE_SCENARIO==='source'?'/source/#drawing':(process.env.DYNLEX_SITE_SCENARIO==='farm'||process.env.DYNLEX_FARM_PROFILE_ONLY)?'/challenges/':'/'}` });
   await waitFor('window.siteProbe?.paints > 2');
@@ -473,7 +476,6 @@ try {
     await verifyFarmRestore({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
     await verifyFarmWeather({command,evaluate,waitFor,controls:canvasControls({command,evaluate,capture}),capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'canyon') {
-    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await waitFor('window.siteProbe.heroFrames > 0');
     const initialFrames=await evaluate('window.siteProbe.heroFrames');
     await clickHomepageShader({evaluate,controls},1);
@@ -487,7 +489,6 @@ try {
     await capture('canyon-studio');
     await verifyCanyonPreview({command,evaluate,waitFor,controls,capture});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'paper-burn') {
-    await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await waitFor('window.siteProbe.heroFrames > 0');
     const initialFrames=await evaluate('window.siteProbe.heroFrames');
     await clickHomepageShader({evaluate,controls},-1);
