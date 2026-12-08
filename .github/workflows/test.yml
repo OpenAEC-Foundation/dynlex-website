@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   site:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -12,10 +13,15 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y nginx openssl
-
       - run: python3 scripts/build_site.py
       - uses: actions/upload-artifact@v4
         with:
           name: dynlex-website
           path: build/site
       - run: ./scripts/test_web_ui.sh
+
+  website:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

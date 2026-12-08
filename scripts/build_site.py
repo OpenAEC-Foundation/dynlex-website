@@ -166,7 +166,7 @@ def main():
         shutil.copytree(compiler_root / 'src/web/compiler', stage / 'compiler')
         shutil.copytree(compiler_root / 'packages', stage / 'compiler/packages', ignore=shutil.ignore_patterns('tests', '*.d.mts'))
         compiler = compiler_root / 'src/web/ide/public/compiler'
-        for name in ['dynlex_web.js', 'dynlex_web.wasm', 'dynlex_wgsl_translator.wasm']:
+        for name in ['dynlex_web.js', 'dynlex_web.wasm', 'dynlex_wgsl_translator.wasm', 'jemalloc-LICENSE.txt']:
             shutil.copy2(compiler / name, stage / 'compiler' / name)
         for path in sorted({compiler / 'runtimeImports.js', *compiler.glob('runtime*.js')}):
             shutil.copy2(path, stage / 'compiler' / path.name)

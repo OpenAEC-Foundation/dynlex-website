@@ -13,13 +13,10 @@ const release='0123456789abcdef0123456789abcdef01234567';
 const base=`/releases/${release}/`;
 try {
   const workflow=await readFile(path.join(root,'.github/workflows/deploy.yml'),'utf8');
-  assert.match(workflow,/RELEASE: \$\{\{ github\.sha \}\}/);
-  assert.match(workflow,/python3 scripts\/build_site\.py --base "\/releases\/\$RELEASE\/" --output "\$RUNNER_TEMP\/site"/);
-  assert.match(workflow,/mv -Tf "\$DEPLOY_PATH\/current\.next" "\$DEPLOY_PATH\/current"/);
+  const publish=await readFile(path.join(root,'scripts/publish_release.sh'),'utf8');
   assert.match(workflow,/python3 scripts\/nginx_delivery\.py --root "\$DEPLOY_PATH"/);
-  assert.match(workflow,/mv "\$DEPLOY_PATH\/\.nginx-\$RELEASE\.conf" "\$config_path"/);
-  assert.match(workflow,/-mmin \+1440/);
-  assert.match(workflow,/! -name current ! -name libraries/);
+  assert.match(publish,/mv -Tf "\$root\/current\.next" "\$root\/current"/);
+  assert.match(publish,/nginx -t/);
   const pages=JSON.parse(await readFile(path.join(directory,'routes.json'),'utf8'));
   assert(pages.some(page=>page.path==='/river-character-sheet.html'),
     'The release omitted the production character inspection route');
@@ -131,6 +128,10 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   }
   assert.equal(await readFile(path.join(directory,'install.sh'),'utf8'),
     await readFile(compilerPath('scripts/install_release.sh'),'utf8'));
+  for (const name of ['dynlex_web.wasm','jemalloc-LICENSE.txt']) {
+    assert((await readFile(path.join(directory,'compiler',name))).equals(
+      await readFile(compilerPath('src/web/ide/public/compiler/'+name))),name);
+  }
   console.log(`${pages.length} release shells resolve immutable assets; compiler, UI, fonts and installer are present.`);
 } finally {
   await rm(temporary,{recursive:true,force:true});

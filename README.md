@@ -62,9 +62,10 @@ python3 scripts/update_dependency.py /absolute/path/to/exported-package.zip
 python3 scripts/build_site.py
 ```
 
-The compiler exports with `scripts/package_web_compiler.py --output PATH`;
-dynlex-ui and dynlex-ide export with their `scripts/export_sdk.py` commands. Updating the lock is
-explicit; production builds never read a sibling checkout.
+The compiler exports with `scripts/package_web_compiler.py --output PATH`.
+dynlex-ui and dynlex-ide export with their `scripts/export_sdk.py` commands.
+Local builds use the committed pins. The deployment workflow sets the compiler
+pin to the tested SDK in its build checkout.
 
 ## Verification
 
@@ -88,12 +89,22 @@ loading sequence.
 
 ## Deployment
 
-The deployment workflow is manually dispatched. Configure repository variables
-`DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` and secret `DEPLOY_SSH_KEY` before
-running it. The existing compiler repository's private deployment key cannot be
-exported through GitHub's API. A push to this repository builds and tests the site
-without changing production. Deployment uploads an immutable release and switches
-the current symlink atomically.
+Pushes to `master` in either `dynlex-website` or `dynlex` call this repository's
+`.github/workflows/deploy.yml`. Compiler pushes supply the tested SDK from their
+CI run. On website pushes the workflow calls the compiler's browser CI for the
+current compiler commit. Both paths use the same release build, website tests,
+and deployment. Pull requests run verification only. A manual dispatch can
+deploy the selected website revision with the current compiler.
+
+The workflow updates the package pin in its temporary checkout and publishes
+the exact files that passed the website tests. Each release includes
+`release.json` with the website commit, compiler commit, SDK content hash, and
+browser Wasm SHA-256. Its SHA-256 determines the immutable release URL.
+Both callers pass the existing `DEPLOY_SSH_KEY` secret and use `DEPLOY_HOST`,
+`DEPLOY_PORT`, and `DEPLOY_USER` from Actions variables. GitHub repository
+access is read-only. The Linux deployment host uses Git to read the public
+master refs, `flock` to serialize both callers, and HTTPS to verify the live
+compiler against the SDK manifest before cleanup.
 
 See `site/README.md`, `docs/farm.md` and `docs/game-accounts.md` for application
 details. `docs/extraction.json` records the original compiler revision and moved

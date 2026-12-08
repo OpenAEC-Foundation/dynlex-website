@@ -25,13 +25,12 @@ class SiteRoutes(unittest.TestCase):
 
     def test_deployment_builds_the_dynlex_site_with_immutable_asset_urls(self):
         workflow = (ROOT / '.github/workflows/deploy.yml').read_text()
+        publish = (ROOT / 'scripts/publish_release.sh').read_text()
         self.assertIn('python3 scripts/build_site.py --base "/releases/$RELEASE/" --output "$RUNNER_TEMP/site"', workflow)
-        self.assertLess(workflow.index('Verify public release'), workflow.index('Remove superseded deployment files'))
-        self.assertNotIn('build_web_root.sh', workflow)
-        self.assertNotIn('prepare_web_deployment.mjs', workflow)
-        self.assertLess(workflow.index('python3 "$DEPLOY_PATH/.publish-libraries-$RELEASE.py"'),
-                        workflow.index('ln -s "releases/$RELEASE"'))
-        self.assertIn('! -name current ! -name libraries', workflow)
+        self.assertLess(workflow.index('./scripts/test_web_ui.sh'), workflow.index('ssh-private-key:'))
+        self.assertLess(publish.index('flock -x'), publish.index('current.next'))
+        self.assertLess(publish.index('publish_libraries.py'), publish.index('current.next'))
+        self.assertLess(publish.index('sha256sum --check'), publish.index('-mmin +1440'))
 
     def test_public_files_are_published_without_replacing_generated_files(self):
         with tempfile.TemporaryDirectory() as directory:
