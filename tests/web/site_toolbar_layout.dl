@@ -1,4 +1,4 @@
-import ../../site/packages/dynlex-ide/studio/chrome.dl
+import ../../site/packages/dynlex-ide/studio/actions.dl
 import ../../site/pages/ide.dl
 import ../../site/packages/dynlex-ui/testing/driver.dl
 
@@ -36,6 +36,7 @@ set state's view to the address of view
 set state's route to "/ide/index.html"
 set instance's state to (the address of state) as a pointer
 set state's language to a UI source workspace in (the address of instance) rooted at "file:///workspace"
+bind Studio controls in (the address of instance)
 set UI text of (the UI element labeled "Location" in ((the website source editor in (the address of state))'s pane)) in (the address of instance) to "main.dl"
 set (state's programs + 2)'s phase to 2
 set (state's programs + 2)'s executing to true
@@ -59,6 +60,7 @@ set state's shader editor's preview revision to (the website source editor in (t
 present Studio chrome in (the address of state)
 paint UI view (the address of view)
 check execution row labeled "Execution pause" in (the address of state)
+close Studio debugging in (the address of state)
 free UI source workspace (state's language)
 close the address of view
 close the address of instance
