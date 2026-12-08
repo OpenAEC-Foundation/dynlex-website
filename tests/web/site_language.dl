@@ -110,7 +110,6 @@ require condition ((the UI value for (the control labeled "River diagnostics" in
 set state's shader editor's description to the custom website shader
 show page "/ide/index.html" in window
 set the value of "IDE modes" in window to 1
-set the value of "IDE result" in window to 1
 set view's text focus to the control labeled "Shader source" in window
 advance website language analysis in (the address of state)
 require condition (language's phase = 11) reporting "Changing targets did not reset the language session"
