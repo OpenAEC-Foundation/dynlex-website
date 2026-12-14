@@ -98,6 +98,13 @@ to get the linkage of {live shader:shader} using {a pointer to JSON value:stages
     set assets to a JSON array containing [a UI shader frame image named "output" storing "rgba8unorm-srgb"]
     if shader's geometry's kind = 3:
         add (a UI shader frame image named "depth" storing "depth24plus") to the JSON array assets
+    if shader's id = "canyon-rim":
+        add (a packaged website shader image named "canyon_rim" from "assets/shaders/geometry/canyon-rim.webp" storing "rgba8unorm-srgb" sized 1536 by 1536 with 7 levels) to the JSON array assets
+        add (a packaged website shader image named "canyon_basin" from "assets/shaders/geometry/canyon-basin.webp" storing "rgba8unorm-srgb" sized 2048 by 2048 with 6 levels) to the JSON array assets
+        add (a packaged website shader image named "canyon_rock" from "assets/shaders/canyon-rock.webp" storing "rgba8unorm-srgb" sized 1254 by 1254 with 9 levels) to the JSON array assets
+        add (a packaged website shader image named "canyon_sky" from "assets/shaders/canyon-sky.webp" storing "rgba8unorm-srgb" sized 1536 by 1024 with 4 levels) to the JSON array assets
+        add (a packaged website shader image named "canyon_scrub" from "assets/shaders/canyon-scrub.webp" storing "rgba8unorm-srgb" sized 1254 by 1254 with 9 levels) to the JSON array assets
+        add (a UI shader smooth sampler named "canyon_filter") to the JSON array assets
     if shader's id = "paper-burn":
         add (a packaged website shader image named "hearth_materials" from "assets/shaders/paper-hearth.webp" storing "rgba8unorm-srgb" sized 1024 by 1024 with 5 levels) to the JSON array assets
         add (a packaged website shader image named "hearth_room" from "assets/shaders/paper-room.webp" storing "rgba8unorm-srgb" sized 1536 by 1024 with 1 levels) to the JSON array assets

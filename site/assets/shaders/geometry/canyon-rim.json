@@ -26,17 +26,17 @@
     }
   },
   "credit": "USGS 3DEP elevation and USDA NAIP orthoimagery via The National Map",
-  "cameraLonLatHeightMetres": [
+  "originLonLatHeightMetres": [
     -112.1235,
     36.06388,
     2150.0
   ],
-  "headingDegrees": -2,
-  "vertexFormat": "little-endian float32x4 (camera-relative XYZ metres, packed material:3 RGB:7:7:7, or -1 for sky)",
+  "gridHeadingDegrees": -2,
+  "vertexFormat": "little-endian float32x4 (origin-relative XYZ metres, packed type:3 projection weights or tree RGB:7:7:7, or -1 for sky)",
   "indexFormat": "little-endian uint32 triangle list",
-  "terrainVertices": 165032,
-  "terrainTriangles": 328440,
-  "treeCount": 1712,
-  "treeVertices": 97154,
-  "treeTriangles": 160328
+  "terrainVertices": 92295,
+  "terrainTriangles": 183376,
+  "treeCount": 3378,
+  "treeVertices": 118209,
+  "treeTriangles": 103499
 }

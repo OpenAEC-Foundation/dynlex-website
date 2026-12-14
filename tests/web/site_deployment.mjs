@@ -87,7 +87,15 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   const canyonSource=await readFile(path.join(root,canyon.source),'utf8');
   assert.equal(await readFile(path.join(directory,'assets/shaders/canyon-rim.dl'),'utf8'),canyonSource);
   assert.equal(snapshot[canyon.source],canyonSource);
+  const surfaces=canyon.program.assets.filter(asset=>asset.source);
+  assert.deepEqual(surfaces.map(asset=>asset.name),['canyon_rim','canyon_basin','canyon_rock','canyon_sky','canyon_scrub']);
+  for(const asset of surfaces) {
+    assert.equal(asset.format,'rgba8unorm-srgb');
+    assert(asset.levels>1);
+    assert((await stat(path.join(directory,asset.source))).isFile(),asset.source);
+  }
   const [canyonPass]=canyon.program.passes;
+  assert.deepEqual(canyonPass.resources.filter(r=>r.kind==='texture').map(r=>r.name),surfaces.map(asset=>asset.name));
   assert.equal(canyon.program.passes.length,1,'Canyon Rim must use one raster pass');
   assert.equal(canyonPass.vertexBuffers[0].source,canyon.geometry.path);
   assert.equal(canyonPass.indices,canyon.geometry.indices);
@@ -97,9 +105,16 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   const land=mesh.terrainVertices+mesh.treeVertices;
   assert.equal(vertices.length,(land+3)*16);
   assert.equal(indices.length,(mesh.terrainTriangles+mesh.treeTriangles+1)*12);
+  for(let vertex=0;vertex<mesh.terrainVertices;vertex++) {
+    const packed=vertices.readFloatLE(vertex*16+12);
+    const lengthSquared=(packed>>14)**2+((packed>>7)&127)**2+(packed&127)**2;
+    // Quantizing three unit-vector components can move the vector by at most half a step per axis.
+    assert(Math.abs(Math.sqrt(lengthSquared)-127)<=Math.sqrt(3)/2,'Canyon Rim lost its normalized projection weights');
+  }
   const treeFronts=[0,440,850,1350,1900,2620,3900];
   const woodedSegments=Array(treeFronts.length-1).fill(0);
   for(let vertex=mesh.terrainVertices;vertex<land;vertex++){
+    assert.equal(vertices.readFloatLE(vertex*16+12)>>21,7,'Canyon Rim tree material changed');
     const distance=vertices.readFloatLE(vertex*16+8);
     const segment=treeFronts.findIndex((front,index)=>distance>=front&&distance<treeFronts[index+1]);
     if(segment>=0) woodedSegments[segment]++;
