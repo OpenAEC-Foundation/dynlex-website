@@ -138,4 +138,4 @@ set vignette to (0.18 + ((1.0 - the smooth transition from 0.48 to 1.34 at edge)
 set the red channel of color to ((color's red * vignette) / (1.0 + color's red))
 set the green channel of color to ((color's green * vignette) / (1.0 + color's green))
 set the blue channel of color to ((color's blue * vignette) / (1.0 + color's blue))
-set the fragment color with a red channel of color's red, a green channel of color's green, a blue channel of color's blue and an alpha channel of 1.0
+set the fragment color to color's red, color's green and color's blue

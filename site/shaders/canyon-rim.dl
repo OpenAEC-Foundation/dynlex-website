@@ -19,12 +19,12 @@ the canyon tilt at {a value:projection} during {a value:progress} means: project
 to get the canyon bearing at {a value:progress}:
     set turn to the smooth transition from 0.054 to 0.445 at progress
     set bend to the smooth transition from 0.51 to 0.97 at progress
-    return 0.239 - turn * 0.29 + bend * 0.24
+    return (0.239 - turn * 0.29) + bend * 0.24
 
 to get the canyon descent at {a value:progress}:
     set rim to the smooth transition from 0.277 to 0.56 at progress
     set bench to the smooth transition from 0.45 to 0.80 at progress
-    return rim * 300.0 + bench * 155.0 + progress * 64.0 - 8.0
+    return (rim * 300.0 + bench * 155.0 + progress * 64.0) - 8.0
 
 to get the canyon exposure at moment during progress:
     # A short dip marks the cut back to the rim once the flight finishes.
@@ -69,8 +69,10 @@ if this is a vertex shader:
         set scale to the square root of (1.0 + tilt * tilt)
         # Translate the camera through the canyon. Material coordinates stay
         # in world space so the rock and trees keep their original shape.
-        set east to x - 59.0 - (the smooth transition from 0.25 to 0.84 at progress) * 128.0 - (the smooth transition from 0.10 to 0.40 at progress) * 9.0
-        set north to z - 19.0 - progress * (190.0 + progress * 1140.0)
+        set east to x - 59.0
+        subtract (the smooth transition from 0.25 to 0.84 at progress) * 128.0 from east
+        subtract (the smooth transition from 0.10 to 0.40 at progress) * 9.0 from east
+        set north to (z - 19.0) - progress * (190.0 + progress * 1140.0)
         set bearing to the canyon bearing at progress
         set axis to the square root of (1.0 - bearing * bearing)
         set lateral to east * axis + north * bearing
@@ -83,9 +85,7 @@ if this is a vertex shader:
         set red to the floor of (rgb / 16384.0)
         set green to (the floor of (rgb / 128.0)) - red * 128.0
         set blue to (rgb - red * 16384.0) - green * 128.0
-        set red to red / 127.0
-        set green to green / 127.0
-        set blue to blue / 127.0
+        divide red, green and blue by 127.0
         set distance to the square root of (lateral * lateral + vertical * vertical + forward * forward)
         set the smooth shader interpolant named "canyon position" at location 0 to ([x, y, z, distance] as an aggregate of 4 floating-point number values)
         set the smooth shader interpolant named "canyon light" at location 1 to ([red * red, green * green, blue * blue, material] as an aggregate of 4 floating-point number values)
@@ -94,12 +94,9 @@ if this is a vertex shader:
 if this is a fragment shader:
     set {position} to the smooth shader interpolant named "canyon position" at location 0 of type an aggregate of 4 floating-point number values
     set {light} to the smooth shader interpolant named "canyon light" at location 1 of type an aggregate of 4 floating-point number values
-    set x to the element at 0 in position
-    set y to the element at 1 in position
-    set z to the element at 2 in position
+    unpack position into x, y, z and distance
     # Filter each material scale in world space before it falls below a pixel.
     set footprint to the maximum of (the canyon filter width for x) and (the maximum of (the canyon filter width for y) and (the canyon filter width for z))
-    set distance to the element at 3 in position
     set time to the shader time
     set progress to the canyon flight progress at time
     set fade to the canyon exposure at time during progress
@@ -112,13 +109,10 @@ if this is a fragment shader:
         set u to 0.501 + (across - (the canyon bearing at progress)) * 0.334 + progress * 0.058
         set v to 0.957 - altitude * 1.41
         set uv to [u, v] as an aggregate of 2 floating-point number values
-        set sky to the sample from (the cloud deck) using (the canyon filter) at uv with level (the canyon mip for (1520.0 * projection / (the shader height)))
-        set the fragment color with a red channel of ((the element at 0 in sky) * fade), a green channel of ((the element at 1 in sky) * fade), a blue channel of ((the element at 2 in sky) * fade) and an alpha channel of 1.0
+        set sky to the sample from (the cloud deck) using (the canyon filter) at uv with level (the canyon mip for ((1520.0 * projection) / (the shader height)))
+        unpack sky into red, green and blue
     else:
-        set material to the element at 3 in light
-        set red to the element at 0 in light
-        set green to the element at 1 in light
-        set blue to the element at 2 in light
+        unpack light into red, green, blue and material
         set level to the canyon mip for footprint
         set grain to 1.0
         if material > 6.5:
@@ -128,40 +122,39 @@ if this is a fragment shader:
         else:
             # Blend the two survey scales in their geographic overlap.
             set rim to 1.0 - (the smooth transition from 1210.0 to 1530.0 at z)
-            set rim to rim * (1.0 - (the smooth transition from 592.0 to 764.0 at (the absolute value of (x + 132.0))))
+            multiply rim by (1.0 - (the smooth transition from 592.0 to 764.0 at (the absolute value of (x + 132.0))))
             if rim < 1.0:
                 set uv to [((x + 15000.0) / 26624.0), (z / 26624.0)] as an aggregate of 2 floating-point number values
                 set land to the sample from (the basin survey) using (the canyon filter) at uv with level (the maximum of 0.0 and (level - 3.7))
-                set red to the element at 0 in land
-                set green to the element at 1 in land
-                set blue to the element at 2 in land
+                unpack land into red, green and blue
             if rim > 0.0:
                 set uv to [((x + 900.0) / 1536.0), (z / 1536.0)] as an aggregate of 2 floating-point number values
                 set near to the sample from (the rim survey) using (the canyon filter) at uv with level level
-                set red to red + ((the element at 0 in near) - red) * rim
-                set green to green + ((the element at 1 in near) - green) * rim
-                set blue to blue + ((the element at 2 in near) - blue) * rim
+                blend red, green and blue toward near by rim
             # Blend three orthogonal projections using the baked slope
             # weights. On cliffs the vertical coordinate follows bedding.
-            set east to the element at 0 in light
-            set north to the element at 1 in light
-            set ground to the element at 2 in light
-            set bed to y + x * 0.009 - z * 0.006
+            unpack light into east, north and ground
+            set bed to (y + x * 0.009) - z * 0.006
             set ledge to the canyon mip for (footprint * 5.25)
             set wall to -bed * 0.0052
             set strata to (the sandstone grain at (z * 0.0059) and wall with level ledge) * east
-            set strata to strata + (the sandstone grain at (x * 0.0059) and wall with level ledge) * north
+            add (the sandstone grain at (x * 0.0059) and wall with level ledge) * north to strata
             set uv to the canyon coordinates at (z * 0.012 - x * 0.017) and (x * 0.012 + z * 0.017)
             set scrub to the sample from (the desert scrub) using (the canyon filter) at uv with level (the canyon mip for (footprint * 12.5))
             set soil to the element at 0 in scrub
             set grain to 0.075 + strata * 0.965 + ground * (soil * 2.54 + 0.036)
-            set green to green + (the element at 1 in scrub) * ground * 0.045
+            add (the element at 1 in scrub) * ground * 0.045 to green
             if footprint < 1.8:
                 set grit to the canyon mip for (footprint * 40.0)
                 set cracks to (the sandstone grain at (z * 0.052) and (wall * 9.2) with level grit) * east
-                set cracks to cracks + (the sandstone grain at (x * 0.052) and (wall * 9.2) with level grit) * north
-                set grain to grain * (1.0 + (cracks + ground - 1.0) * 0.72)
+                add (the sandstone grain at (x * 0.052) and (wall * 9.2) with level grit) * north to cracks
+                multiply grain by (1.0 + ((cracks + ground) - 1.0) * 0.72)
         set haze to distance / (distance + 15800.0)
-        set haze to haze * (0.35 + 0.88 * (the smooth transition from 400.0 to 12500.0 at distance))
+        multiply haze by (0.35 + 0.88 * (the smooth transition from 400.0 to 12500.0 at distance))
         set clear to (1.0 - haze) * grain
-        set the fragment color with a red channel of ((red * clear + haze * 0.17) * fade), a green channel of ((green * clear + haze * 0.244) * fade), a blue channel of ((blue * clear + haze * 0.46) * fade) and an alpha channel of 1.0
+        multiply red, green and blue by clear
+        add haze * 0.17 to red
+        add haze * 0.244 to green
+        add haze * 0.46 to blue
+    multiply red, green and blue by fade
+    set the fragment color to red, green and blue
