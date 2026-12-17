@@ -14,6 +14,8 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
   };
   const desktop = await captions();
   assert(desktop['Human words.'], 'The desktop headline should fit its first line.');
+  const editLabel = 'Edit this shader';
+  assert(desktop[editLabel], 'The homepage should name the shader edit action.');
   try {
     for (const [width, height] of [[320, 568], [390, 844]]) {
       await resize(width, height, 2, true);
@@ -23,13 +25,15 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
         'A narrow viewport should scale the headline separately from desktop.');
       const edge=await arrows();
       assert(edge.some(item=>item.x<50) && edge.some(item=>item.x>width-50),'Shader arrows must stay at the screen edges.');
-      assert(phone.Edit?.y<550,'The shader Edit command should be reachable on a phone.');
+      const edit = phone[editLabel];
+      assert(edit?.y < 550 && edit.x + edit.width / 2 < width,
+        `The full shader edit label should fit at ${width}px.`);
       assert(phone.Docs.y < 110, 'The mobile navigation should use a compact header.');
       await capture('homepage-phone-'+width);
       if (width === 390) {
         await resize(width, height, 3, true);
         const denser = await captions();
-        for (const label of ['DynLex', 'Human words.', 'Edit'])
+        for (const label of ['DynLex', 'Human words.', editLabel])
           assert(Math.abs(phone[label].y - denser[label].y) < 2, `Pixel density moved ${label}.`);
       }
     }
@@ -40,7 +44,7 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
     for (const [width, height] of [[812, 375], [932, 430]]) {
       await resize(width, height, 2, true);
       const landscape = await captions();
-      assert(landscape['Human words.'] && landscape.Edit?.y < height - 5,
+      assert(landscape['Human words.'] && landscape[editLabel]?.y < height - 5,
         `The landscape headline and actions should fit at ${width}×${height}.`);
       await capture('homepage-landscape-'+width);
     }

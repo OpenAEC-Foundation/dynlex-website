@@ -70,6 +70,22 @@ write_routes(root/'site',output,json.loads((directory/'routes.json').read_text()
   assert(farmClear[2]>farmClear[1]&&farmClear[1]>farmClear[0],'The Farm clear color must share its blue atmosphere');
   const application=JSON.parse(await readFile(path.join(directory,'application.json'),'utf8'));
   const scenes=JSON.parse(await readFile(path.join(directory,'assets/shaders/index.json'),'utf8'));
+  const opening=scenes[0];
+  assert.deepEqual(scenes.map(scene=>scene.id),['chromatophore','canyon-rim','paper-burn']);
+  assert.equal(opening.duration,13);
+  assert.deepEqual(opening.stages,['fragment']);
+  const openingSource=await readFile(path.join(root,opening.source),'utf8');
+  assert.equal(snapshot[opening.source],openingSource);
+  assert.equal(await readFile(path.join(directory,'assets/shaders/chromatophore.dl'),'utf8'),openingSource);
+  const [reveal]=opening.program.passes;
+  assert.deepEqual(reveal.uniforms.map(input=>input.name).sort(),['height','time','width']);
+  const textures=opening.program.assets.filter(asset=>asset.source);
+  assert.deepEqual(textures.map(asset=>asset.name),['sepia','reef']);
+  assert.deepEqual(reveal.resources.filter(r=>r.kind==='texture').map(r=>r.name),textures.map(asset=>asset.name));
+  for(const asset of textures) {
+    assert.equal(asset.format,'rgba8unorm-srgb');
+    assert((await stat(path.join(directory,asset.source))).isFile(),asset.source);
+  }
   const paper=scenes.at(-1);
   assert.equal(paper.id,'paper-burn');
   assert.deepEqual(paper.stages,['fragment']);

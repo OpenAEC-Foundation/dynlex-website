@@ -42,7 +42,7 @@ export async function verifyRunControls({command,evaluate,waitFor,controls,captu
   await verifyStudioSourceHeader({evaluate},2);
   await capture('studio-idle-controls');
 
-  await command('Page.navigate',{url:origin+'/ide/index.html?mode=shader&scene=event-horizon'});
+  await command('Page.navigate',{url:origin+'/ide/index.html?mode=shader&scene=chromatophore'});
   await waitFor('window.siteProbe?.visible.some(text=>text.startsWith("Shader compiled in"))');
   const shaderBuilds=await evaluate('window.siteProbe.builds.length');
   await studioToolbar(context,'Pause');

@@ -30,7 +30,7 @@ section shader {name} with id {C string:id} titled {C string:title} from {C stri
     value:
         @intrinsic("construct", live shader, id, title, source, duration, the body's geometry)
 
-shader event horizon with id "event-horizon" titled "Into the Event Horizon" from "site/shaders/event-horizon.dl" lasting 11 seconds:
+shader chromatophore with id "chromatophore" titled "Chromatophore" from "site/shaders/chromatophore.dl" lasting 13 seconds:
     full screen
 
 shader canyon rim with id "canyon-rim" titled "Canyon Rim" from "site/shaders/canyon-rim.dl" lasting 11 seconds:
@@ -39,4 +39,4 @@ shader canyon rim with id "canyon-rim" titled "Canyon Rim" from "site/shaders/ca
 shader paper burn with id "paper-burn" titled "Paper Burn" from "site/shaders/paper-burn.dl" lasting 16 seconds:
     full screen
 
-the site's shaders means: [event horizon, canyon rim, paper burn]
+the site's shaders means: [chromatophore, canyon rim, paper burn]

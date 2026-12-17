@@ -15,7 +15,7 @@ to get test shader stage {C string:name} with {integer:binding}:
     ]
 
 set stages to a JSON object containing [JSON child "fragment" is (test shader stage "fragment" with 2), JSON child "vertex" is (test shader stage "vertex" with 2)]
-set linked to the linkage of event horizon using stages stored as "source"
+set linked to the linkage of chromatophore using stages stored as "source"
 require condition (linked succeeded) reporting "The fullscreen shader did not link"
 set program to linked's program
 require condition (UI shader program program uses input "time") reporting "The linked program lost its time input"

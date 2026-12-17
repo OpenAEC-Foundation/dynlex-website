@@ -1,0 +1,304 @@
+import lib/shader_art.dl
+
+the cuttlefish means: the shader image named "sepia" at binding 4
+the reef means: the shader image named "reef" at binding 5
+the ocean filter means: the shader sampler named "ocean_filter" at binding 6
+
+# One unit in the animal's coordinate system is one texel of the flank.
+# Change the spacing or the speed to see how individual sacs make a band.
+the pigment spacing means: 3.2
+the pulse speed means: 1.0
+the eye center x means: 1153.0
+the eye center y means: 374.0
+
+to get the blend from a to b by amount:
+    return a + (b - a) * amount
+
+to get the grain at x and y:
+    set u to the fractional part of (x * 0.1031)
+    set v to the fractional part of (y * 0.1137)
+    set drift to u * (v + 19.19) + v * (u + 31.32)
+    return the fractional part of ((u + v + drift) * (v + drift))
+
+to get the tissue at x and y:
+    set i to the floor of x
+    set j to the floor of y
+    set u to the smooth transition from 0.0 to 1.0 at (x - i)
+    set v to the smooth transition from 0.0 to 1.0 at (y - j)
+    set a to the blend from (the grain at i and j) to (the grain at (i + 1.0) and j) by u
+    set b to the blend from (the grain at i and (j + 1.0)) to (the grain at (i + 1.0) and (j + 1.0)) by u
+    return the blend from a to b by v
+
+# A moving motor signal changes the radius of each sac. Evaluate it at the
+# attachment point, so all pixels of a cell contract together.
+to get the pigment at x and y during time with blur softness:
+    set i to the floor of x
+    set j to the floor of y
+    set red to 1.0
+    set green to 1.0
+    set blue to 1.0
+    set here to a point with x (x * 41.0) and y (y * 41.0)
+    set flecks to 0.5 + 0.5 * (the simplex field at here during 0.0)
+    set pore to the tissue at (x * 9.0 + y * 5.3) and (y * 9.0 - x * 5.3)
+    set detail to (the glow from 0.018 to 0.14 at softness)
+    set offset to (flecks - 0.5) * 0.047 * detail + (pore - 0.5) * 0.09
+    set index to 0
+    loop while index < 9:
+        set column to (i + ((index mod 3) as a floating-point number)) - 1.0
+        set row to (j + ((index / 3) as a floating-point number)) - 1.0
+        set seed to the grain at column and row
+        set kind to the grain at (row + 8.52) and (column - 6.31)
+        set cx to column + 0.14 + 0.72 * seed
+        set cy to row + 0.14 + 0.72 * (the grain at (column + 2.71) and (row + 0.33))
+        set dx to x - cx
+        set dy to y - cy
+        add (dy * (seed - 0.5) * 0.53) to dx
+        multiply dy by (0.78 + kind * 0.47)
+        set distance to the square root of (dx * dx + dy * dy)
+        if distance < 1.05:
+            set nerve to (cx * 0.38 + cy * 0.22) - time * (the pulse speed) * 3.6
+            set ripple to the sine of (nerve + 1.46 * (the sine of (cy * 0.52 + time)) + kind * 2.9)
+            set tension to the smooth transition from -0.75 to 0.73 at (ripple + (seed - 0.45) * 0.82)
+            set radius to (0.081 + tension * 0.46) * (0.71 + seed * 0.44)
+            set edge to distance + offset + 0.025 * (the sine of (dx * 21.0 + seed * 19.0)) * (the sine of (dy * 26.0))
+            set coverage to the glow from (radius - softness) to (radius + softness) at edge
+            set rim to the glow from 0.0 to (0.055 + softness) at (the absolute value of (edge - radius))
+            set density to (0.83 + flecks * 0.18) * detail + (1.0 - detail) * 0.88
+            set ink to (coverage * (density + (1.0 - tension) * 0.12) + rim * 0.155) saturated
+            set ochre to the smooth transition from 0.42 to 0.52 at kind
+            set amber to the smooth transition from 0.73 to 0.81 at kind
+            multiply red by (1.0 - ink * ((0.987 - 0.33 * ochre) - 0.56 * amber))
+            multiply green by (1.0 - ink * ((0.998 - 0.046 * ochre) - 0.36 * amber))
+            multiply blue by (1.0 - ink * ((0.996 - 0.01 * ochre) - 0.077 * amber))
+            # Radial muscle fibres catch grazing light beyond the raised lip.
+            # Repeated double angles produce sixteen rays without an atan seam.
+            set radial to dx / (the maximum of distance and 0.001)
+            set radial to radial * radial * 2.0 - 1.0
+            set radial to radial * radial * 2.0 - 1.0
+            set radial to radial * radial * 2.0 - 1.0
+            set fibres to (the smooth transition from 0.69 to 1.0 at (the absolute value of radial)) * (1.0 - coverage)
+            multiply fibres by (the glow from radius to (radius + 0.25) at distance)
+            set lip to (rim + fibres * 0.46) * detail * (the maximum of 0.0 and (dy - dx)) * 0.48
+            add lip to red, green and blue
+        increment index
+    return [red,green,blue] as an aggregate of 3 floating-point number values
+
+# Solve the near intersection of an orthographic ray (x + slope*z, y, z)
+# with a body ellipsoid. Depth zero is the fin's resting plane.
+to get the relief at x and y along slope with radii rx, ry and rz:
+    set u to x / rx
+    set v to y / ry
+    set lean to (slope * rz) / rx
+    set a to 1.0 + lean * lean
+    set b to u * lean
+    set discriminant to b * b - a * ((u * u + v * v) - 1.0)
+    set root to the square root of (the maximum of discriminant and 0.0)
+    return ((rz * (root - b)) / a) * (the smooth transition from 0.0 to 0.1 at discriminant)
+
+to get the sunlight at x and y during time:
+    set a to the sine of ((x + (the sine of (y * 1.67 + time * 0.87)) * 1.46) - time * 0.51)
+    set b to the sine of (y * 1.36 + (the cosine of (x * 0.86 - time * 0.66)) * 1.64 + time * 0.28)
+    set light to the absolute value of (a + b * 0.86)
+    return 0.83 + 0.13 * a + 0.28 * (the glow from 0.0 to 0.36 at light) + 0.21 * (the glow from 0.0 to 0.085 at light)
+
+to get the suspended particles at x and y with radius size:
+    set i to the floor of x
+    set j to the floor of y
+    set seed to the grain at i and j
+    set dx to ((x - i) - 0.1) - seed * 0.8
+    set dy to ((y - j) - 0.1) - (the grain at (j + 0.3) and i) * 0.8
+    set distance to dx * dx + dy * dy
+    return (the glow from 0.0 to (size * size) at distance) * seed * seed
+
+set time to the fractional part of ((the shader time) / 13.0)
+multiply time by 13.0
+set width to the shader width
+set height to the shader height
+set aspect to width / height
+set horizontal to ((the fragment x coordinate) / width) - 0.5
+set vertical to ((the fragment y coordinate) / height) - 0.5
+set reveal to the smooth transition from 1.06 to 4.34 at time
+set retreat to the smooth transition from 5.1 to 8.52 at time
+set settle to the smooth transition from 7.94 to 10.33 at time
+set landscape to the smooth transition from 1.13 to 1.56 at aspect
+set closeSpan to (18.0 + 4.1 * time) * (the maximum of 1.0 and aspect)
+set portraitSpan to the maximum of 435.0 and (aspect * 298.0)
+set wideSpan to the maximum of 2100.0 and (aspect * 973.0)
+set span to closeSpan * ((portraitSpan / closeSpan) raised to the power of reveal)
+multiply span by ((wideSpan / portraitSpan) raised to the power of retreat)
+set pixel to span / width
+set yaw to 0.11 * (the sine of (time * 0.63 - 1.3))
+set breath to the sine of (time * 2.84)
+# Frame the pupil beside the headline in landscape and below it on phones.
+# Interpolate the offset in screen space as the field of view expands.
+set restingX to 777.0 - 222.0 * landscape
+set framing to (1.0 - landscape) * 0.249
+set aimX to (the eye center x) - 161.0 * yaw
+set aimY to the eye center y
+set finalX to restingX - (the sine of time) * 21.0
+set finalY to ((551.0 - 94.0 * settle) + breath * 7.0) - (framing * wideSpan) / aspect
+set offsetX to the blend from (0.055 + 0.265 * landscape) to ((aimX - finalX) / wideSpan) by retreat
+set offsetY to the blend from (0.279 - 0.434 * landscape) to (((aimY - finalY) * aspect) / wideSpan) by retreat
+set centerX to the blend from ((894.0 + 3.5 * time) - 140.0 * yaw) to (aimX - span * offsetX) by reveal
+set centerY to the blend from (337.0 + 1.65 * time) to (aimY - (span * offsetY) / aspect) by reveal
+set roll to 0.145 * retreat + 0.022 * (the sine of (time * 1.04))
+set cosine to the cosine of roll
+set sine to the sine of roll
+set x to centerX + span * (horizontal * cosine + (vertical / aspect) * sine)
+set y to centerY + span * ((vertical / aspect) * cosine - horizontal * sine)
+
+# The mantle inflates around a fixed collar. The skirt carries a travelling
+# wave and the distal arm tips trail the head's movement.
+set mantle to the relief at (x - 641.0) and (y - 449.0) along yaw with radii 557.0, (267.0 + breath * 8.0) and 189.0
+set head to the relief at (x - 1151.0) and (y - 444.0) along yaw with radii 194.0, 233.0 and 163.0
+set arms to the relief at (x - 1305.0) and (y - 567.0) along yaw with radii 216.0, 164.0 and 118.0
+set depth to the maximum of mantle and (the maximum of head and arms)
+set fin to (the glow from 470.0 to 850.0 at x) * (the smooth transition from 442.0 to 678.0 at y)
+set wave to x * 0.024 - time * 4.7
+add (fin * 66.0 * (the sine of wave)) to depth
+set u to x + depth * yaw
+set v to y - (y - 435.0) * (the glow from 778.0 to 1010.0 at u) * 0.035 * breath
+subtract (fin * 38.0 * (the cosine of wave)) from v
+set tip to the smooth transition from 1240.0 to 1510.0 at u
+subtract (tip * (13.0 * (the sine of (time * 2.5 + y * 0.023)) + 15.0 * breath)) from v
+
+# Corneal dome and eye movement. Project the iris behind the specular surface.
+set ex to (u - (the eye center x)) / 82.0
+set ey to (v - (the eye center y)) / 66.0
+set radius to the square root of (ex * ex + ey * ey)
+set iris to the glow from 0.75 to 1.05 at radius
+set dome to the square root of (the maximum of 0.0 and (1.0 - radius * radius))
+set glance to (the smooth transition from 4.51 to 4.72 at time) - (the smooth transition from 6.36 to 6.79 at time)
+set pupilX to u + dome * ((9.0 - 17.0 * glance) + 25.0 * yaw)
+set pupilY to v + dome * (3.4 - 5.9 * glance)
+# A passing shadow precedes the pupil response. The iris stays exposed.
+set shadowTime to time - 0.0015 * (u - (the eye center x))
+set shadowBand to (the smooth transition from 3.56 to 4.19 at shadowTime) - (the smooth transition from 5.08 to 5.68 at shadowTime)
+set spread to (the smooth transition from 3.89 to 4.65 at time) - (the smooth transition from 5.36 to 5.93 at time)
+if (radius < 1.1) and (spread > 0.0):
+    # Follow the two lobes of the bright-light W in the flank texture.
+    # Keep its lateral tips anchored as the top and bottom margins recede.
+    set lateral to (pupilX - 1154.0) / 57.0
+    set square to lateral * lateral
+    set corners to square * square * square * square
+    set middle to (3.4 - 5.2 * (the cosine of (lateral * 5.65))) - 12.0 * corners
+    set roundness to the square root of (the maximum of 0.0 and (1.0 - square))
+    set dilation to spread * (the glow from 0.82 to 1.02 at (the absolute value of lateral))
+    set notch to 2.6 * (the glow from 0.0 to 0.29 at (the absolute value of lateral))
+    set travel to ((39.0 * roundness - 9.0) - notch) * dilation
+    set center to the blend from middle to ((0.1 * middle + notch) - 3.0 * square) by dilation
+    set gap to (pupilY - (the eye center y)) - center
+    # Preserve the thin reflective edge by compressing only the dark interior.
+    set side to (the maximum of -1.0 and (the minimum of 1.0 and (gap / (6.0 + travel))))
+    set anchor to the glow from 0.0 to 23.0 at (((the absolute value of gap) - travel) - 10.0)
+    add (((middle - center) - side * travel) * anchor) to pupilY
+set coordinates to [pupilX / 1536.0,pupilY / 1024.0] as an aggregate of 2 floating-point number values
+set focus to the absolute value of (vertical + horizontal * 0.38 + 0.15 * (the sine of time))
+set blur to (the smooth transition from 0.06 to 0.59 at focus) * (1.0 - reveal)
+set level to (the maximum of 0.0 and (@intrinsic("log",pixel) * 1.442695)) + blur
+set skin to the sample from (the cuttlefish) using (the ocean filter) at coordinates with level level
+unpack skin into red, green, blue and opacity
+multiply opacity by (the glow from 750.0 to 768.0 at (the absolute value of (u - 768.0)))
+
+# The resting patch stays behind the animal when the narrow framing puts
+# the eye below the homepage title. Reserve enough reef above that patch.
+set reefSpan to (the minimum of 1.0 and (aspect / (1.5 + 3.0 * framing))) * (0.36 + 0.61 * retreat)
+set reefU to 0.5 + horizontal * reefSpan + (the sine of (time * 0.58)) * 0.012
+set reefV to 0.5 + ((vertical - framing) * reefSpan * 1.5) / aspect + (the cosine of (time * 0.51)) * 0.009
+set seabed to [reefU,reefV] as an aggregate of 2 floating-point number values
+set rocks to the sample from (the reef) using (the ocean filter) at seabed with level (4.4 - 3.96 * retreat)
+unpack rocks into rockRed, rockGreen and rockBlue
+
+if opacity > 0.001:
+    set magnification to (the glow from 0.17 to 1.15 at pixel) * (1.0 - reveal)
+    set cells to (1.0 - iris) * magnification * (the glow from 927.0 to 1000.0 at u)
+    set flank to (the sine of (((u * 0.036 + v * 0.016) - time * 3.2) + 0.68)) * 0.5 + 0.5
+    set flash to (the smooth transition from 0.32 to 0.96 at flank) * (1.0 - iris)
+    set teal to (the smooth transition from 0.48 to 1.0 at flank) * (1.0 - reveal)
+    if cells > 0.001:
+        set scale to the pigment spacing
+        set cx to u / scale
+        set cy to v / scale
+        set softness to 0.018 + (pixel / scale) * 0.74 + blur * 0.19
+        set pigment to the pigment at cx and cy during time with blur softness
+        unpack pigment into r, g and b
+        set pearl to the tissue at (cx * 0.53) and (cy * 0.53)
+        set patchPoint to a point with x (cx * 23.0) and y (cy * 23.0)
+        set grain to 0.5 + 0.5 * (the simplex field at patchPoint during 0.0)
+        set grain to the blend from grain to 0.5 by (the smooth transition from 0.045 to 0.21 at softness)
+        set ridges to the tissue at (cx * 3.1 + pearl * 3.4 + cy * 1.5) and ((cy * 8.6 + pearl * 4.6) - cx * 3.2)
+        set glisten to (the smooth transition from 0.64 to 0.93 at ridges) * (the glow from 0.02 to 0.24 at softness)
+        set nacre to (0.21 + pearl * 0.66 + grain * 0.22 + 0.24 * glisten) * (0.79 + red * 0.3)
+        set strength to cells * (the glow from 0.0 to 0.84 at pixel)
+        set red to the blend from red to (r * nacre * (1.0 - 0.72 * teal)) by strength
+        set green to the blend from green to (g * nacre * (0.54 + teal * 0.52)) by strength
+        set blue to the blend from blue to (b * nacre * (0.22 + teal * 0.99)) by strength
+        set freckles to cells * (1.0 - strength) * 0.56
+        multiply red by (1.0 + freckles * (r - 0.78))
+        multiply green by (1.0 + freckles * (g - 0.63))
+        multiply blue by (1.0 + freckles * (b - 0.57))
+
+    set highlight to the sunlight at (u * 0.012) and (v * 0.015 - depth * 0.009) during time
+    set shade to (0.78 + 0.24 * (the glow from 365.0 to 658.0 at v)) * (0.75 + 0.25 * reveal)
+    multiply shade by (highlight + flash * 0.26 + fin * 0.22 * (the sine of wave))
+    multiply shade by (1.0 - 0.48 * shadowBand)
+    multiply red by (shade * (1.0 - 0.41 * retreat))
+    set green to green * shade + flash * 0.041
+    set blue to blue * shade + flash * 0.063
+    if iris > 0.0:
+        set rx to ex - (0.19 + yaw * 1.3 + 0.079 * glance)
+        set ry to (ey + 0.347) - (the sine of time) * 0.062
+        set glint to the glow from 0.0 to 0.013 at (rx * rx * 0.65 + ry * ry * 1.75)
+        set arc to the glow from 0.0 to 0.041 at (the absolute value of (ry - ex * ex * 0.36))
+        set reflection to iris * (0.61 * glint + 0.072 * arc + 0.046 * (1.0 - dome)) * (1.0 - 0.51 * shadowBand)
+        add (reflection * 0.65) to red
+        add reflection to green
+        add (reflection * 1.18) to blue
+
+    # Individual patches overshoot, then settle. Keep the eye and the
+    # animal's relief visible even at full camouflage.
+    if time > 8.45:
+        set patch to the tissue at (u * 0.009) and (v * 0.009)
+        set stipple to the tissue at (u * 0.083) and (v * 0.083)
+        set delay to patch * 0.85 + stipple * 0.36 + (1536.0 - u) * 0.00085
+        set response to time - delay
+        set match to ((the smooth transition from 8.45 to 9.26 at response) - 0.14 * (the smooth transition from 9.26 to 9.65 at response)) + 0.13 * (the smooth transition from 9.65 to 10.54 at response)
+        set match to match * (1.0 - iris * 0.92)
+        # Sample a fixed footprint of the resting place in mantle coordinates.
+        # The pattern follows the skin when the animal breathes or the fin rolls.
+        set across to (u - restingX) * 0.99 - (v - 457.0) * 0.145
+        set down to (v - 457.0) * 0.99 + (u - restingX) * 0.145
+        set grain to (patch - 0.5) * 29.0 + (stipple - 0.5) * 7.0
+        set targetU to 0.5 + ((across + grain) * reefSpan) / wideSpan
+        set targetV to 0.51 + ((down - grain) * reefSpan * 1.5) / wideSpan
+        set target to [targetU,targetV] as an aggregate of 2 floating-point number values
+        # Match local colour at a coarser scale than the skin. Mottles and
+        # small raised papillae supply the fine contrast on the mantle.
+        set stone to the sample from (the reef) using (the ocean filter) at target with level 1.55
+        unpack stone into ochre, moss and slate
+        set clusters to the tissue at (u * 0.031 + patch) and (v * 0.038 + stipple * 0.33)
+        set mottle to the smooth transition from 0.29 to 0.69 at (clusters + (stipple - 0.5) * 0.46)
+        set ridge to the tissue at (u * 0.083 + 0.19) and (v * 0.083 + 0.43)
+        set papillae to (ridge - stipple) * (the smooth transition from 0.28 to 0.76 at clusters)
+        set fleck to the tissue at (u * 0.276) and (v * 0.276)
+        set relief to (0.49 + 0.38 * shade + 0.45 * green) * (0.22 + 0.57 * stipple + 0.44 * mottle + 0.78 * papillae + 0.44 * fleck)
+        blend red, green and blue toward [ochre * relief, moss * relief, slate * relief] by match
+    add (retreat * 0.012) to green
+    add (retreat * 0.019) to blue
+
+set shadowX to (x - 831.0) / 806.0
+set shadowY to (y - 704.0) / 183.0
+set shadow to the glow from 0.0 to 1.0 at (shadowX * shadowX + shadowY * shadowY)
+set water to the sunlight at (reefU * 23.0) and (reefV * 19.0) during time
+set light to (0.62 + water * 0.39) * (1.0 - shadow * (0.68 - 0.42 * settle))
+blend red, green and blue toward [rockRed * light, rockGreen * light, rockBlue * light] by (1.0 - opacity)
+if reveal > 0.0:
+    set drift to horizontal * aspect + time * 0.042 + (the sine of (time * 0.77 + vertical * 2.4)) * 0.045
+    set motes to the suspended particles at (drift * 10.0) and ((vertical + time * 0.023) * 10.0) with radius 0.032
+    set dust to the suspended particles at (drift * 4.2 + time * 0.18) and (vertical * 4.2 + time * 0.26) with radius 0.054
+    set scatter to reveal * (0.25 * motes + 0.055 * dust)
+    add (scatter * 0.76) to red
+    add scatter to green and blue
+set vignette to 1.0 - 0.72 * (the smooth transition from 0.046 to 0.53 at (horizontal * horizontal + vertical * vertical))
+multiply red, green and blue by vignette
+set the fragment color to red, green and blue

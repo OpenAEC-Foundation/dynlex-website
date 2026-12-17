@@ -53,7 +53,7 @@ present Studio chrome in (the address of state)
 paint UI view (the address of view)
 check execution row labeled "Execution resume" in (the address of state)
 set the value of "IDE modes" in (the address of instance) to 1
-set UI text of (the UI element labeled "Location" in ((the website source editor in (the address of state))'s pane)) in (the address of instance) to "event-horizon.dl"
+set UI text of (the UI element labeled "Location" in ((the website source editor in (the address of state))'s pane)) in (the address of instance) to "chromatophore.dl"
 set (state's programs + 2)'s phase to 3
 set state's studio debug's active to false
 set state's shader editor's preview revision to (the website source editor in (the address of state))'s document's project's revision

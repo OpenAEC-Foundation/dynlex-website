@@ -15,6 +15,8 @@ set state's services to the browser UI service provider
 set instance's state to (the address of state) as a pointer
 set view's layout to a document UI layout for (instance's description) inside (instance's description)
 attach homepage shader navigation in (the address of state)
+set opening to the UI value for (the address of (state's edit shader control's node)) in (the address of instance)
+require condition (opening's destination = "/ide/index.html?mode=shader&scene=chromatophore") reporting "Edit must open the cuttlefish before the first carousel transition"
 set program to a JSON object containing [JSON text "operation" is "shader"]
 set (state's shaders + 0)'s program to program
 prepare website shader 0 in (the address of state)
@@ -41,7 +43,8 @@ change website shader by 1 in (the address of state)
 require condition ((state's requested shader = 0) and (state's shader index = 0)) reporting "Next did not wrap back to a ready first shader"
 
 set view's visible to true
-set paper to state's shaders + 2
+set last to the length of (the site's shaders) - 1
+set paper to state's shaders + last
 set paper's program to a JSON object containing [JSON child "passes" is (a JSON array containing [a JSON object containing [JSON child "uniforms" is (a JSON array containing [a JSON object containing [JSON text "name" is "time"]])]])]
 set paper's resource to 3 as a pointer
 change website shader by -1 in (the address of state)
@@ -58,7 +61,7 @@ advance the homepage shader carousel in (the address of state) visible true
 require condition (paper's seconds = 15.75) reporting "The outgoing shader time rounded up to its looping boundary"
 set view's seconds to 119.0
 advance the homepage shader carousel in (the address of state) visible true
-require condition ((state's shader index = 2) and (paper's seconds = 15.75)) reporting "The gallery shader looped while the next shader was loading"
+require condition ((state's shader index = last) and (paper's seconds = 15.75)) reporting "The gallery shader looped while the next shader was loading"
 set first's resource to 1 as a pointer
 set first's loading to false
 advance the homepage shader carousel in (the address of state) visible true

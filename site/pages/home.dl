@@ -61,7 +61,7 @@ website page home page at "/index.html" titled "DynLex — Human words. Machine 
             paragraph "And then go beyond squares." using heading appearance
             region "Shader invitation" using stack appearance:
                 paragraph "The opening visual is running on your GPU. Every scene is written in DynLex. Open one, inspect its patterns, change the source, and recompile it in Studio." using body appearance
-                link "Remix a live GPU shader" to "/ide/index.html?mode=shader&scene=event-horizon" using primary link appearance
+                link "Remix a live GPU shader" to "/ide/index.html?mode=shader&scene=chromatophore" using primary link appearance
 
     region "language" using homepage dark appearance:
         paragraph "The vocabulary\nis in the program." using heading appearance

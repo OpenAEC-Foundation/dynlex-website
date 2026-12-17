@@ -98,6 +98,10 @@ to get the linkage of {live shader:shader} using {a pointer to JSON value:stages
     set assets to a JSON array containing [a UI shader frame image named "output" storing "rgba8unorm-srgb"]
     if shader's geometry's kind = 3:
         add (a UI shader frame image named "depth" storing "depth24plus") to the JSON array assets
+    if shader's id = "chromatophore":
+        add (a packaged website shader image named "sepia" from "assets/shaders/sepia.webp" storing "rgba8unorm-srgb" sized 1536 by 1024 with 6 levels) to the JSON array assets
+        add (a packaged website shader image named "reef" from "assets/shaders/reef.webp" storing "rgba8unorm-srgb" sized 1536 by 1024 with 6 levels) to the JSON array assets
+        add (a UI shader smooth sampler named "ocean_filter") to the JSON array assets
     if shader's id = "canyon-rim":
         add (a packaged website shader image named "canyon_rim" from "assets/shaders/geometry/canyon-rim.webp" storing "rgba8unorm-srgb" sized 1536 by 1536 with 7 levels) to the JSON array assets
         add (a packaged website shader image named "canyon_basin" from "assets/shaders/geometry/canyon-basin.webp" storing "rgba8unorm-srgb" sized 2048 by 2048 with 6 levels) to the JSON array assets

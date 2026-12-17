@@ -488,7 +488,7 @@ try {
     await waitFor(`window.siteProbe.heroFrames > ${initialFrames}`);
     await pause(500);
     await capture('canyon-homepage');
-    await clickText('Edit');
+    await clickText('Edit this shader');
     await waitFor('new URLSearchParams(location.search).get("scene")==="canyon-rim"');
     await reloadStudioWithMotion();
     await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
@@ -504,7 +504,7 @@ try {
     await waitFor(`window.siteProbe.heroFrames > ${initialFrames}`);
     await pause(600);
     await capture('paper-burn-homepage');
-    await clickText('Edit');
+    await clickText('Edit this shader');
     await waitFor('new URLSearchParams(location.search).get("scene")==="paper-burn"');
     await reloadStudioWithMotion();
     await waitFor('window.siteProbe.texts.some(text=>text.startsWith("Shader compiled in")) && window.siteProbe.previewBounds');
@@ -515,7 +515,7 @@ try {
     await verifyResponsiveHome({command,evaluate,waitFor,capture});
     await capture('homepage-desktop');
     await clickHomepageShader({evaluate,controls},1); await pause(1200); await capture('terrain');
-    await clickText('Edit');
+    await clickText('Edit this shader');
     await waitFor('location.pathname==="/ide/index.html" && new URLSearchParams(location.search).get("mode")==="shader"');
     const editedScene=await evaluate('new URLSearchParams(location.search).get("scene")');
     await waitFor(`window.siteProbe.visible.includes(${JSON.stringify(editedScene+'.dl')})`);
@@ -732,7 +732,7 @@ try {
   await waitFor('window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))');
   await studioToolbar({controls,evaluate,command,waitFor},'Pause');
   await studioToolbar({controls,evaluate,command,waitFor},'Run');
-  for (const scene of ['event-horizon', 'canyon-rim', 'paper-burn']) {
+  for (const scene of ['chromatophore', 'canyon-rim', 'paper-burn']) {
     const url = '/ide/index.html?' + new URLSearchParams({ mode: 'shader', scene });
     await evaluate(`window.siteProbe.texts.length = 0; history.pushState(null, '', ${JSON.stringify(url)}); dispatchEvent(new PopStateEvent('popstate'))`);
     await waitFor(`window.siteProbe.texts.includes(${JSON.stringify(scene + '.dl')}) && window.siteProbe.texts.some(text => text.startsWith("Shader compiled in"))`);
