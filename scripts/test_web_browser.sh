@@ -22,7 +22,7 @@ if [[ -z "${DYNLEX_BROWSER_TEST_ENTRY:-}" ]]; then
         webgl) modes=(webgl-no-adapter) ;;
         *) echo "Unknown graphics test mode: $DYNLEX_TEST_GRAPHICS"; exit 1 ;;
     esac
-    scenarios=(general canyon paper-burn visual-repairs inline-execution instances run-controls editor-context project debugger studio-layout libraries farm river-inspection river)
+    scenarios=(general canyon paper-burn visual-repairs inline-execution instances run-controls editor-context source-commit project debugger studio-layout libraries farm river-inspection river)
     if [[ -n "${DYNLEX_SITE_SCENARIO:-}" ]]; then
         case "$DYNLEX_SITE_SCENARIO" in
             source|homepage|canyon|paper-burn|hero|general|visual-repairs|inline-execution|drawing-controls|instances|run-controls|project|debugger|studio-layout|libraries|farm|river-inspection|river|context-recovery|editor-context|source-commit) scenarios=("$DYNLEX_SITE_SCENARIO") ;;

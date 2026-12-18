@@ -48,7 +48,7 @@ export async function verifySourceCallColors({command,evaluate,waitFor,key,captu
 }
 
 export async function verifySourcePaste({command,evaluate,waitFor,key,source}) {
-  const menu = 'window.siteProbe.visible.includes("↑ ↓ choose  ·  Enter insert  ·  Esc close")';
+  const menu = 'window.siteProbe.visible.some(text=>text.includes("↑ ↓ choose") && text.includes("insert"))';
   await key('KeyA','a',65,2);
   await evaluate(`(() => {
     const clipboardData = new DataTransfer();
@@ -72,7 +72,7 @@ export async function verifySourceCompletion({command,evaluate,waitFor,key,captu
   await command('Input.insertText',{text:source});
   await evaluate('window.siteProbe.completions=[]');
   await key('Space',' ',32,2);
-  await waitFor('window.siteProbe.completions.some(items=>items.length>0) && !window.siteProbe.visible.includes("Finding suggestions…") && window.siteProbe.visible.includes("↑ ↓ choose  ·  Enter insert  ·  Esc close")');
+  await waitFor('window.siteProbe.completions.some(items=>items.length>0) && !window.siteProbe.visible.includes("Finding suggestions…") && window.siteProbe.visible.includes("↑ ↓ choose · Tab/Enter insert · Esc close")');
   const items=await evaluate('window.siteProbe.completions.findLast(items=>items.length>0)');
   items.sort((a,b)=>(a.sortText??a.label)<(b.sortText??b.label)?-1:(a.sortText??a.label)>(b.sortText??b.label)?1:0);
   const item=items[0];
