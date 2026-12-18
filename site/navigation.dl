@@ -1,3 +1,4 @@
+import patterns.dl
 import downloads/controller.dl
 import packages/dynlex-ide/studio/entry.dl
 import games/farm/controller.dl
@@ -79,7 +80,8 @@ to apply location {a pointer to JSON value:location} to {a pointer to website st
 to navigate to {string:destination} in {a pointer to website state:state}:
     set service to "location"
     set payload to a JSON object containing [JSON text "action" is "push", JSON text "url" is destination]
-    if (destination has "https:" at offset 0) or (destination has "http:" at offset 0):
+    # The server resolves /discord. A history push would open the site's 404 page.
+    if (destination = (the Discord link)) or (destination has "https:" at offset 0) or (destination has "http:" at offset 0):
         set service to "open"
         free payload
         set payload to a JSON object containing [JSON text "url" is destination, JSON flag "newTab" is true]

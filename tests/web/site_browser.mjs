@@ -466,7 +466,7 @@ try {
       await clickLink();
       await waitFor('window.siteProbe.opened.length > 0');
       assert.deepEqual(await evaluate('window.siteProbe.opened.splice(0)'),
-        [['https://dynlex.com/discord', '_blank', 'noopener,noreferrer']]);
+        [['/discord', '_blank', 'noopener,noreferrer']]);
       assert.equal(await evaluate('location.href'), before);
     };
     await checkDiscordLink(() => clickNavigation('Discord ↗'));
