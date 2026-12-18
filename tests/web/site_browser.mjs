@@ -45,7 +45,7 @@ for (const page of JSON.parse(await fs.readFile(path.join(directory, 'routes.jso
 }
 const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'dynlex-ui-chrome-'));
 await fs.mkdir('.cache', { recursive: true });
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.zip': 'application/zip',
   '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
