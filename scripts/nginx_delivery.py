@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+DISCORD_INVITE = 'https://discord.gg/aBmgCAYKke'
 
 TYPES = {
     'wasm': 'application/wasm',
@@ -47,6 +48,11 @@ map $request_uri $dynlex_cache {{
 
 def locations():
     rules = ['root $dynlex_root;', 'index index.html;']
+    rules.append(f'''
+location ~ ^/discord/?$ {{
+    add_header Cache-Control "no-store";
+    return 302 {DISCORD_INVITE};
+}}''')
     for extensions, media_type in TYPES.items():
         rules.append(rf'''
 location ~ \.(?:{extensions})$ {{

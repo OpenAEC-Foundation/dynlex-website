@@ -13,6 +13,7 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
       window.colorProbe !== window.beforeResponsivePaint && window.colorProbe.length > 0`);
   };
   const desktop = await captions();
+  assert(desktop['Discord ↗'], 'The main navigation should link to Discord.');
   assert(desktop['Human words.'], 'The desktop headline should fit its first line.');
   const editLabel = 'Edit this shader';
   assert(desktop[editLabel], 'The homepage should name the shader edit action.');
@@ -20,6 +21,9 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
     for (const [width, height] of [[320, 568], [390, 844]]) {
       await resize(width, height, 2, true);
       const phone = await captions();
+      const discord = phone['Discord ↗'];
+      assert(discord?.y < 140 && discord.width >= desktop['Discord ↗'].width - 2,
+        `The Discord link should fit in the mobile header at ${width}px.`);
       assert(phone['Human words.'] && phone['Machine speed.'], `The headline should fit two lines at ${width}px.`);
       assert(phone['Human words.'].height < desktop['Human words.'].height * 0.55,
         'A narrow viewport should scale the headline separately from desktop.');
@@ -39,7 +43,7 @@ export async function verifyResponsiveHome({command,evaluate,waitFor,capture}) {
     }
     await resize(624, 900, 2, true);
     const widePhone = await captions();
-    assert(Math.abs(widePhone.Speed.y - widePhone.Docs.y) < 4,
+    assert(Math.abs(widePhone.Speed.y - widePhone['Discord ↗'].y) < 4,
       'A wider compact viewport should fit the navigation in one row.');
     for (const [width, height] of [[812, 375], [932, 430]]) {
       await resize(width, height, 2, true);

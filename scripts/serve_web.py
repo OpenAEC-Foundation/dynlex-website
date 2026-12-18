@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 from urllib.parse import urlsplit, urlunsplit
+from nginx_delivery import DISCORD_INVITE
 
 
 class WebHandler(SimpleHTTPRequestHandler):
@@ -17,6 +18,13 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         original = self.path
+        self.content_encoding = None
+        self.content_type = None
+        if urlsplit(original).path in ("/discord", "/discord/"):
+            self.send_response(302)
+            self.send_header("Location", DISCORD_INVITE)
+            self.end_headers()
+            return None
         path = Path(self.translate_path(original))
         qualities = {}
         for entry in self.headers.get("Accept-Encoding", "").split(","):
@@ -27,8 +35,6 @@ class WebHandler(SimpleHTTPRequestHandler):
                     quality = parameter.strip()[2:]
             qualities[encoding] = float(quality) if re.fullmatch(r"(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)", quality) else 0.0
         candidates = sorted(["br", "gzip"], key=lambda name: -qualities.get(name, qualities.get("*", 0.0)))
-        self.content_encoding = None
-        self.content_type = None
         for encoding in candidates:
             suffix = ".br" if encoding == "br" else ".gz"
             if qualities.get(encoding, qualities.get("*", 0.0)) > 0 and path.with_name(path.name + suffix).is_file():

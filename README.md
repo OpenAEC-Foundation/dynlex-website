@@ -47,6 +47,10 @@ the same dependency packages. Search and download behavior live in `site/librari
 Deployment retains hash-addressed SDK ZIPs in a shared archive pool, including
 archives migrated from older site releases, so release cleanup preserves download URLs.
 
+Use [dynlex.com/discord](https://dynlex.com/discord) for community links. To rotate
+the invite, update `DISCORD_INVITE` in `scripts/nginx_delivery.py` and deploy the
+website. Production and local preview both redirect `/discord` and `/discord/`.
+
 ## Dependencies
 
 `site/project.json` pins content-addressed compiler, UI and IDE archives in

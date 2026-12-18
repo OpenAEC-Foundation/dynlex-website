@@ -2,6 +2,8 @@
 import packages/dynlex-ui/ui/document_declarations.dl
 import packages/dynlex-ide/editor/source_panes.dl
 
+the Discord link means: "https://dynlex.com/discord"
+
 class:
     patterns:
         website page

@@ -28,7 +28,7 @@ appearance header appearance:
 appearance header content appearance:
     maximum width is 1320
     padding is 10
-    columns are 2
+    columns are 3
     stack below 1100
     gap is 12
     when viewport is below 1100:
@@ -46,9 +46,12 @@ appearance brand appearance:
         padding is 4
 
 appearance navigation appearance:
-    columns are 7
+    column span is 2
+    columns are 8
     gap is 4
-    when viewport is below 560:
+    when viewport is below 600:
+        columns are 4
+    when viewport is below 390:
         columns are 3
 
 appearance navigation link appearance:

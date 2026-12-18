@@ -168,6 +168,17 @@ http {{
                         time.sleep(0.02)
                 else:
                     self.fail('nginx did not start')
+                for path in ['/discord', '/discord/?from=docs']:
+                    with self.subTest(path=path):
+                        connection = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+                        try:
+                            connection.request('GET', path)
+                            response = connection.getresponse()
+                            self.assertEqual(response.status, 302)
+                            self.assertRegex(response.getheader('Location'), r'^https://discord\.gg/[\w-]+$')
+                            self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                        finally:
+                            connection.close()
                 for prefix in ['', '/releases/' + 'a' * 40]:
                     for extension, media_type in [('wasm', 'application/wasm'), ('js', 'text/javascript'),
                                                   ('json', 'application/json'), ('zip', 'application/zip'), ('html', 'text/html'),

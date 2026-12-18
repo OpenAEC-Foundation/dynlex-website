@@ -6,6 +6,7 @@ website page documentation index page at "/wiki/index.html" titled "DynLex Wiki"
         paragraph "Learn DynLex" using title appearance
         paragraph "DynLex is a programming language that lets you write code in clear words." using body appearance
         paragraph "Start with the first guide, then move into the section pages and the terms page whenever you need a word explained." using body appearance
+        link "Stuck? Ask on Discord ↗" to (the Discord link) using link appearance
         region "index block 1" using card appearance:
             paragraph "TL;DR" using signal appearance
             paragraph "Passage 2" using body appearance:

@@ -28,6 +28,7 @@ document dynlex website using page appearance:
                     link "Libraries" to "/libraries/index.html" using navigation link appearance
                     link "Docs" to "/wiki/index.html" using navigation link appearance
                     link "Download" to "/download.html" using navigation link appearance
+                    link "Discord ↗" to (the Discord link) using navigation link appearance
     home page
     challenges page
     source page
