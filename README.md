@@ -80,7 +80,7 @@ pin to the tested SDK in its build checkout.
 
 Browser tests run muted in private Xvfb sessions. `DYNLEX_TEST_GRAPHICS` selects
 `webgpu`, `webgl-no-adapter` or `webgl-no-api`; `DYNLEX_SITE_SCENARIO` selects
-`homepage`, `source`, `general`, `project`, `debugger`, `studio-layout`,
+`homepage`, `source`, `discord`, `general`, `project`, `debugger`, `studio-layout`,
 `libraries`, `farm`, `river-inspection`, `river`, `context-recovery`,
 `editor-context` or `source-commit`. Native cross-checks can use an installed
 compiler executable supplied through `DYNLEX_COMPILER`; normal builds and tests

@@ -56,7 +56,7 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
         result, calls = self.run_launcher()
         self.assertEqual(result.returncode, 0, result.stderr)
         scenarios = [
-            'general', 'canyon', 'paper-burn', 'visual-repairs', 'inline-execution',
+            'discord', 'general', 'canyon', 'paper-burn', 'visual-repairs', 'inline-execution',
             'instances', 'run-controls', 'editor-context', 'source-commit', 'project', 'debugger',
             'studio-layout', 'libraries', 'farm', 'river-inspection', 'river',
         ]

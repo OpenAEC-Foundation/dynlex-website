@@ -457,6 +457,27 @@ try {
     await verifyRunControls({command,evaluate,waitFor,controls,capture,origin:`http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'hero') {
     await verifyResponsiveHome({command,evaluate,waitFor,capture});
+  } else if (process.env.DYNLEX_SITE_SCENARIO === 'discord') {
+    // Observe new tabs without visiting Discord or leaving the editor.
+    await evaluate(`window.siteProbe.opened = [];
+      window.open = (...args) => window.siteProbe.opened.push(args)`);
+    const checkDiscordLink = async clickLink => {
+      const before = await evaluate('location.href');
+      await clickLink();
+      await waitFor('window.siteProbe.opened.length > 0');
+      assert.deepEqual(await evaluate('window.siteProbe.opened.splice(0)'),
+        [['https://dynlex.com/discord', '_blank', 'noopener,noreferrer']]);
+      assert.equal(await evaluate('location.href'), before);
+    };
+    await checkDiscordLink(() => clickNavigation('Discord ↗'));
+    await clickNavigation('Docs');
+    await waitFor('location.pathname === "/wiki/index.html"');
+    await checkDiscordLink(() => clickText('Stuck? Ask on Discord ↗'));
+    await checkDiscordLink(() => clickText('Join our Discord ↗'));
+    await clickNavigation('Studio');
+    await waitFor('location.pathname === "/ide/index.html"');
+    await checkDiscordLink(() => studioMenu(controls,'Help','Ask on Discord ↗'));
+    console.log('Navigation, docs, footer and Studio Help open Discord in a separate tab.');
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'debugger') {
     await verifyStudioDebugger({command,evaluate,waitFor,controls,capture,origin:process.env.DYNLEX_STUDIO_ORIGIN ?? `http://127.0.0.1:${server.address().port}`});
   } else if (process.env.DYNLEX_SITE_SCENARIO === 'studio-layout') {
@@ -541,24 +562,8 @@ try {
     await waitFor('location.pathname==="/wiki/index.html" && document.title==="DynLex Wiki"');
     await waitFor(`window.siteProbe.presentations>${presentations}`);
   } else {
-  const checkDiscordLink = async clickLink => {
-    const before = await evaluate('location.href');
-    await evaluate(`window.siteProbe.originalOpen = window.open;
-      window.siteProbe.opened = [];
-      window.open = (...args) => window.siteProbe.opened.push(args)`);
-    try {
-      await clickLink();
-      await waitFor('window.siteProbe.opened.length > 0');
-      assert.deepEqual(await evaluate('window.siteProbe.opened'),
-        [['https://dynlex.com/discord', '_blank', 'noopener,noreferrer']]);
-      assert.equal(await evaluate('location.href'), before);
-    } finally {
-      await evaluate('window.open = window.siteProbe.originalOpen');
-    }
-  };
   await verifyHomeShader({command,evaluate,waitFor});
   await verifyResponsiveHome({command,evaluate,waitFor,capture});
-  await checkDiscordLink(() => clickNavigation('Discord ↗'));
   await clickHomepageShader({evaluate,controls},1); await pause(1500); await capture('terrain');
   await clickHomepageShader({evaluate,controls},1); await pause(1500); await capture('nano');
   await clickNavigation('Challenges');
@@ -572,8 +577,6 @@ try {
   await clickNavigation('Docs');
   await waitFor('location.pathname === "/wiki/index.html" && document.title === "DynLex Wiki"');
   await pause(1600); await capture('docs');
-  await checkDiscordLink(() => clickText('Stuck? Ask on Discord ↗'));
-  await checkDiscordLink(() => clickText('Join our Discord ↗'));
   // Font and image delivery can finish after navigation under load. A continuous
   // paint loop must still fail to produce a full quiet interval.
   let previousPaint=await evaluate('window.siteProbe.paints'),quietSince=Date.now();
@@ -590,7 +593,6 @@ try {
   console.log('Worker checks:', await evaluate(`import('/__tests__/workers.mjs').then(module => module.verifyWorkers(new URL(${JSON.stringify(assetBase)},location.href)))`));
   await clickNavigation('Studio');
   await waitFor('location.pathname === "/ide/index.html" && document.title === "DynLex Studio"');
-  await checkDiscordLink(() => studioMenu(controls,'Help','Ask on Discord ↗'));
   await studioMenu(controls,'View','Problems');
   await waitFor('window.siteProbe.texts.includes("No problems found.")');
   await studioMenu(controls,'View','Files');
