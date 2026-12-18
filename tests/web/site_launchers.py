@@ -57,7 +57,7 @@ with open(os.environ['DYNLEX_LAUNCH_CAPTURE'],'a') as output:
         self.assertEqual(result.returncode, 0, result.stderr)
         scenarios = [
             'general', 'canyon', 'paper-burn', 'visual-repairs', 'inline-execution',
-            'instances', 'run-controls', 'editor-context', 'project', 'debugger',
+            'instances', 'run-controls', 'editor-context', 'source-commit', 'project', 'debugger',
             'studio-layout', 'libraries', 'farm', 'river-inspection', 'river',
         ]
         modes = ['webgpu', 'webgl-no-adapter', 'webgl-no-api']
